@@ -191,7 +191,8 @@ func compress() {
 	fmt.Printf("%s\n", hbArgs)
 	fmt.Println("Outfile: " + outfile)
 
-	var ctx, _ = context.WithCancel(context.Background())
+	var ctx context.Context
+	ctx, cancel = context.WithCancel(context.Background())
 	err = handbrake.Run(j, false, progressFunc, ctx)
 	encoding = false
 	if err != nil {

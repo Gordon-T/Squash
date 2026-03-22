@@ -187,10 +187,15 @@ func main() {
 		encoding = true
 		lpasscount := widget.NewLabel("")
 		pBar := widget.NewProgressBar()
+		cancelBtn := widget.NewButton("Cancel", func() {
+			cancel()
+		})
 		d := dialog.NewCustomWithoutButtons("Progress", container.NewVBox(
 			lpasscount,
 			pBar,
+			cancelBtn,
 		), w)
+
 		d.Show()
 		d.Resize(fyne.NewSize(300, 125))
 		go compress()
