@@ -255,6 +255,9 @@ func main() {
 	)
 
 	w.SetOnDropped(func(pos fyne.Position, uris []fyne.URI) {
+		if encoding {
+			return
+		}
 		dropped = true
 		droppedFile = uris[0]
 		inputLabel.SetText("../" + droppedFile.Name())
