@@ -212,6 +212,10 @@ func main() {
 				if !encoding {
 					fyne.Do(func() {
 						d.Hide()
+						fyne.CurrentApp().SendNotification(&fyne.Notification{
+							Title:   "CompressCord",
+							Content: "Encode done!",
+						})
 					})
 					return
 				}
