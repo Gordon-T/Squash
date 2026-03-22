@@ -1,12 +1,24 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"strconv"
 
 	"github.com/Gordon-T/handbrake-go"
 )
+
+var percentString float64
+
+type progressInfo struct {
+	pass        int
+	percent     float64
+	status      string
+	totalPasses int
+}
+
+var progressInfomation = new(progressInfo)
 
 var cMap = map[int]string{
 	0: "x264",
@@ -92,9 +104,13 @@ func progressFunc(j *handbrake.HbJob) {
 	p := hbProgress{}
 	json.Unmarshal(j.GetProgress(), &p)
 	fmt.Printf("Pass %d/%d\nProgress: %f\n", p.Working.Pass, p.Working.PassCount, p.Working.Progress)
+	progressInfomation.pass = p.Working.Pass
+	progressInfomation.totalPasses = p.Working.PassCount
+	progressInfomation.percent = float64(p.Working.Progress)
 }
 
 func compress() {
+	encoding = true
 	fmt.Println("Starting compress process")
 	m, err := handbrake.ScanMetadata(droppedFile.Path(), "HandBrakeCLI")
 	if err != nil {
@@ -175,7 +191,9 @@ func compress() {
 	fmt.Printf("%s\n", hbArgs)
 	fmt.Println("Outfile: " + outfile)
 
-	err = handbrake.Run(j, false, progressFunc)
+	var ctx, _ = context.WithCancel(context.Background())
+	err = handbrake.Run(j, false, progressFunc, ctx)
+	encoding = false
 	if err != nil {
 		fmt.Println(err)
 		return
