@@ -9,8 +9,6 @@ import (
 	"github.com/Gordon-T/handbrake-go"
 )
 
-var percentString float64
-
 type progressInfo struct {
 	pass        int
 	percent     float64
@@ -20,12 +18,17 @@ type progressInfo struct {
 
 var progressInfomation = new(progressInfo)
 
-var cMap = map[int]string{
+var softwareCodecs = map[int]string{
 	0: "x264",
 	1: "x265",
 	2: "svt_av1",
-	3: "nvenc_h264",
-	4: "nvenc_h265",
+}
+
+var hardwareCodecs = map[int]string{
+	0: "nvenc_h264",
+	1: "nvenc_h265",
+	2: "vce_h264",
+	3: "vce_h265",
 }
 
 type resolutionPreset struct {
@@ -109,6 +112,14 @@ func progressFunc(j *handbrake.HbJob) {
 	progressInfomation.percent = float64(p.Working.Progress)
 }
 
+func getCodec() string {
+	if hardwareType == 0 {
+		return softwareCodecs[codec]
+	} else {
+		return hardwareCodecs[codec]
+	}
+}
+
 func compress() {
 	encoding = true
 	fmt.Println("Starting compress process")
@@ -154,7 +165,7 @@ func compress() {
 	var hbArgs = handbrake.HbArgs{
 		"json":            "",
 		"optimize":        "",
-		"encoder":         cMap[codec],
+		"encoder":         getCodec(),
 		"encoder-preset":  "7",
 		"encoder-level":   "auto",
 		"encoder-profile": "auto",
@@ -186,7 +197,7 @@ func compress() {
 		hbArgs["rate"] = fMap[fps]
 	}
 
-	var outfile = fileDirectory + fileNameMinusExt + "_" + cMap[codec] + droppedFile.Extension()
+	var outfile = fileDirectory + fileNameMinusExt + "_" + softwareCodecs[codec] + droppedFile.Extension()
 	var j = handbrake.CreateJob(droppedFile.Path(), outfile, "HandBrakeCLI", hbArgs)
 	fmt.Printf("%s\n", hbArgs)
 	fmt.Println("Outfile: " + outfile)

@@ -113,9 +113,9 @@ func main() {
 	hCodecs := widget.NewRadioGroup([]string{"NVENC x264", "NVENC x265"}, func(s string) {
 		switch s {
 		case "NVENC x264":
-			codec = 3
+			codec = 0
 		case "NVENC x265":
-			codec = 4
+			codec = 1
 		}
 		fmt.Println(codec)
 	})
