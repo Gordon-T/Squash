@@ -54,7 +54,7 @@ func selectInput() {
 	filePath := storage.NewFileURI(filename)
 	reader, err := storage.Reader(filePath)
 	if err != nil {
-		// handle error
+		fmt.Println(err)
 	}
 	droppedFile = reader.URI()
 }
@@ -68,14 +68,13 @@ func selectOutput() {
 	filePath := storage.NewFileURI(filename)
 	reader, err := storage.Reader(filePath)
 	if err != nil {
-		// handle error
+		fmt.Println(err)
 	}
 	outFile = reader.URI()
 	fmt.Println(outFile.Path())
 }
 
 func main() {
-	// Ensure the temp file is deleted after execution
 	// ----------Setup-------------
 	hw, err := handbrake.HardwareCheck("HandBrakeCLI")
 	if err != nil {
@@ -90,9 +89,7 @@ func main() {
 	w.Resize(fyne.NewSize(445, 525))
 
 	// ----------Main gui----------
-	// TODO: Card based tabs to separate elements
-
-	inputLabel := widget.NewLabel("") // TODO: Add ability to change files safely
+	inputLabel := widget.NewLabel("")
 	outputLabel := widget.NewLabel("")
 
 	// Codec selection
@@ -128,7 +125,7 @@ func main() {
 
 	switchContainer := container.NewStack()
 	hardwareRadio := widget.NewRadioGroup([]string{"Software/CPU Based", "GPU Hardware Accelerated"}, func(s string) {
-		switch s { //TODO: Dynamically swap out select widget
+		switch s {
 		case "Software/CPU Based":
 			hardwareType = 0
 			switchContainer.Objects = []fyne.CanvasObject{sCodecs}
@@ -156,7 +153,6 @@ func main() {
 		fmt.Println(fps)
 	})
 	fpsSelection.SetSelectedIndex(0)
-	//fpsSelection.Resize(fyne.NewSize(100, 35))
 
 	// Resolution selection
 	l3 := widget.NewRichTextFromMarkdown("**Resolution:**")
