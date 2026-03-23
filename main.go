@@ -17,6 +17,7 @@ import (
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 	"github.com/Gordon-T/handbrake-go"
+	"github.com/skratchdot/open-golang/open"
 	d "github.com/sqweek/dialog"
 )
 
@@ -30,19 +31,8 @@ var dropped bool = false
 var codec int
 var fps int
 var resolution int
-var filesize numEntry
+var filesize *widget.Entry
 var hardwareInfo map[string]bool //map[nvenc:true qsv:false vce:false vcn:false]
-
-type numEntry struct {
-	widget.Entry
-}
-
-func newNumEntry() *numEntry {
-	e := &numEntry{}
-	e.ExtendBaseWidget(e)
-	e.Validator = validation.NewRegexp(`^\d+(\.\d+)?$`, "Must be a integer or decimal")
-	return e
-}
 
 // Sets the selected video file
 func selectInput() {
@@ -57,6 +47,7 @@ func selectInput() {
 		fmt.Println(err)
 	}
 	droppedFile = reader.URI()
+	outFile = reader.URI()
 }
 
 func selectOutput() {
@@ -89,13 +80,25 @@ func main() {
 	w.Resize(fyne.NewSize(445, 525))
 
 	// ----------Main gui----------
-	inputLabel := widget.NewLabel("")
-	outputLabel := widget.NewLabel("")
+
+	// Input and output selection
+	var inputLabel = widget.NewLabel("")
+	var outputLabel = widget.NewLabel("")
+	var inputBtn = container.NewHBox(widget.NewButtonWithIcon("Selected File: ", theme.FolderIcon(),
+		func() {
+			selectInput()
+			inputLabel.SetText("../" + droppedFile.Name())
+			outputLabel.SetText("../" + droppedFile.Name())
+		}),
+		inputLabel,
+	)
+
+	var outputBtn = container.NewHBox(widget.NewButtonWithIcon("Output File: ", theme.FolderIcon(), func() { selectOutput(); outputLabel.SetText("../" + outFile.Name()) }), outputLabel)
 
 	// Codec selection
-	l1 := widget.NewRichTextFromMarkdown("**Video Encoder Hardware**")
+	var hwLabel = widget.NewRichTextFromMarkdown("**Video Encoder Hardware**")
 
-	sCodecs := widget.NewRadioGroup([]string{"x264/AVC", "x265/HEVC", "AV1"}, func(s string) {
+	var sCodecs = widget.NewRadioGroup([]string{"x264/AVC", "x265/HEVC", "AV1"}, func(s string) {
 		switch s {
 		case "x264/AVC":
 			codec = 0
@@ -110,7 +113,7 @@ func main() {
 	sCodecs.Required = true
 	sCodecs.SetSelected("x264/AVC")
 
-	hCodecs := widget.NewRadioGroup([]string{"NVENC x264", "NVENC x265"}, func(s string) {
+	var hCodecs = widget.NewRadioGroup([]string{"NVENC x264", "NVENC x265"}, func(s string) {
 		switch s {
 		case "NVENC x264":
 			codec = 0
@@ -123,25 +126,25 @@ func main() {
 	hCodecs.Required = true
 	hCodecs.SetSelected("NVENC x264")
 
-	switchContainer := container.NewStack()
-	hardwareRadio := widget.NewRadioGroup([]string{"Software/CPU Based", "GPU Hardware Accelerated"}, func(s string) {
+	var codecSelection = container.NewStack()
+	var hardwareRadio = widget.NewRadioGroup([]string{"Software/CPU Based", "GPU Hardware Accelerated"}, func(s string) {
 		switch s {
 		case "Software/CPU Based":
 			hardwareType = 0
-			switchContainer.Objects = []fyne.CanvasObject{sCodecs}
+			codecSelection.Objects = []fyne.CanvasObject{sCodecs}
 		case "GPU Hardware Accelerated":
 			hardwareType = 1
-			switchContainer.Objects = []fyne.CanvasObject{hCodecs}
+			codecSelection.Objects = []fyne.CanvasObject{hCodecs}
 		}
-		switchContainer.Refresh()
+		codecSelection.Refresh()
 	})
 	hardwareRadio.Horizontal = true
 	hardwareRadio.Required = true
 	hardwareRadio.SetSelected("Software/CPU Based")
 
 	// Framerate selection
-	l2 := widget.NewRichTextFromMarkdown("**Framerate:**")
-	fpsSelection := widget.NewSelect([]string{"Original", "30", "60"}, func(s string) {
+	var fpsLabel = widget.NewRichTextFromMarkdown("**Framerate:**")
+	var fpsSelection = widget.NewSelect([]string{"Original", "30", "60"}, func(s string) {
 		switch s {
 		case "Original":
 			fps = 0
@@ -155,8 +158,8 @@ func main() {
 	fpsSelection.SetSelectedIndex(0)
 
 	// Resolution selection
-	l3 := widget.NewRichTextFromMarkdown("**Resolution:**")
-	resSelection := widget.NewSelect([]string{"Original", "480p", "720p", "1080p", "1440p", "2160p"}, func(s string) {
+	var resLabel = widget.NewRichTextFromMarkdown("**Resolution:**")
+	var resSelection = widget.NewSelect([]string{"Original", "480p", "720p", "1080p", "1440p", "2160p"}, func(s string) {
 		switch s {
 		case "Original":
 			resolution = 0
@@ -176,42 +179,59 @@ func main() {
 	resSelection.SetSelectedIndex(0)
 
 	// File size
-	l4 := widget.NewRichTextFromMarkdown("**Target File Size (MB)**")
-	entryValidated := newNumEntry()
-	entryValidated.SetPlaceHolder("MB in number")
-	entryValidated.SetText("10")
+	var filesizeLabel = widget.NewRichTextFromMarkdown("**Target File Size (MB)**")
+	filesize = widget.NewEntry()
+	filesize.ExtendBaseWidget(filesize)
+	filesize.Validator = validation.NewRegexp(`^\d+(\.\d+)?$`, "Must be a integer or decimal")
+	filesize.SetPlaceHolder("MB in number")
+	filesize.SetText("10")
+
+	// Progress dialogs
+	var passCountLabel = widget.NewLabel("")
+	var progressBar = widget.NewProgressBar()
+	var cancelBtn = widget.NewButton("Cancel", func() {
+		cancel()
+	})
+	var progressDialog = dialog.NewCustomWithoutButtons("Progress", container.NewVBox( // TODO: Clean up progress after completion or cancellation
+		passCountLabel,
+		progressBar,
+		cancelBtn,
+	), w)
+
+	var doneDialog = dialog.NewCustom("Encode Complete", "Close",
+		container.NewVBox(
+			widget.NewLabel(""),
+			widget.NewButton("Open Folder", func() {
+				open.Run(outFile.Path()[:len(outFile.Path())-len(outFile.Name())])
+			}),
+		),
+		w,
+	)
 
 	// Run button
-	runButton := widget.NewButton("Compress", func() {
+	var runButton = widget.NewButton("Compress", func() {
 		fmt.Println("Compress pressed")
 		encoding = true
-		lpasscount := widget.NewLabel("")
-		pBar := widget.NewProgressBar()
-		cancelBtn := widget.NewButton("Cancel", func() {
-			cancel()
-		})
-		d := dialog.NewCustomWithoutButtons("Progress", container.NewVBox(
-			lpasscount,
-			pBar,
-			cancelBtn,
-		), w)
 
-		d.Show()
-		d.Resize(fyne.NewSize(300, 125))
+		progressDialog.Show()
+		progressDialog.Resize(fyne.NewSize(300, 125))
+
 		go compress()
 		go func() {
 			ticker := time.NewTicker(200 * time.Millisecond)
 			defer ticker.Stop()
 
 			for range ticker.C {
+				p := readProgress()
 				fyne.Do(func() {
-					lpasscount.SetText("Pass " + strconv.Itoa(progressInfomation.pass) + "/" + strconv.Itoa(progressInfomation.totalPasses))
-					pBar.SetValue(progressInfomation.percent)
+					passCountLabel.SetText("Status: " + p.State + "\nPass " + strconv.Itoa(p.Working.Pass) + "/" + strconv.Itoa(p.Working.PassCount) + "\n" + "ETA: " + strconv.Itoa(p.Working.ETASeconds) + " seconds")
+					progressBar.SetValue(float64(p.Working.Progress))
 				})
 
 				if !encoding {
 					fyne.Do(func() {
-						d.Hide()
+						progressDialog.Hide()
+						doneDialog.Show()
 						fyne.CurrentApp().SendNotification(&fyne.Notification{
 							Title:   "CompressCord",
 							Content: "Encode done!",
@@ -223,26 +243,23 @@ func main() {
 		}()
 	})
 
-	home := container.New(layout.NewVBoxLayout(),
-		container.NewHBox(widget.NewButtonWithIcon("Selected File: ", theme.FolderIcon(), func() {
-			selectInput()
-			inputLabel.SetText("../" + droppedFile.Name())
-			outputLabel.SetText("../" + droppedFile.Name())
-		}), inputLabel),
-		container.NewHBox(widget.NewButtonWithIcon("Output File: ", theme.FolderIcon(), func() { selectOutput(); outputLabel.SetText("../" + outFile.Name()) }), outputLabel),
+	// ----------Layout order----------
+	var home = container.New(layout.NewVBoxLayout(),
+		inputBtn,
+		outputBtn,
 		widget.NewSeparator(),
-		container.NewCenter(l1),
+		container.NewCenter(hwLabel),
 		hardwareRadio,
 		container.NewCenter(widget.NewRichTextFromMarkdown("**Video Codec**")),
-		switchContainer,
+		codecSelection,
 		widget.NewSeparator(),
-		container.NewHBox(l2, fpsSelection, l3, resSelection),
-		container.NewCenter(l4),
-		entryValidated,
+		container.NewHBox(fpsLabel, fpsSelection, resLabel, resSelection),
+		container.NewCenter(filesizeLabel),
+		filesize,
 		runButton,
 	)
 
-	tabs := container.NewAppTabs(
+	var tabs = container.NewAppTabs(
 		container.NewTabItemWithIcon("", theme.HomeIcon(), home),
 		container.NewTabItemWithIcon("", theme.SettingsIcon(), widget.NewLabel("")),
 	)
@@ -250,7 +267,7 @@ func main() {
 
 	// ----------Drag and drop screen----------
 	// TODO: Make it more pretty, probably rectangular cutdout type look for dropping with a func that opens file browser?
-	vSelectionCon := container.NewCenter(
+	var vSelectionCon = container.NewCenter(
 		widget.NewButtonWithIcon("Drag and drop video file or click to browse...", theme.FolderOpenIcon(), func() {
 			selectInput()
 			inputLabel.SetText("../" + droppedFile.Name())
