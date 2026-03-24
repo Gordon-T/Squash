@@ -5,18 +5,54 @@ import (
 	"encoding/json"
 	"fmt"
 	"strconv"
+	"sync"
 
+	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/storage"
 	"github.com/Gordon-T/handbrake-go"
+	d "github.com/sqweek/dialog"
 )
 
-type progressInfo struct {
-	pass        int
-	percent     float64
-	status      string
-	totalPasses int
+type model struct {
+	hardwareType int
+	droppedFile  fyne.URI
+	outFile      fyne.URI
+	dropped      bool
+	codec        int
+	fps          int
+	resolution   int
+	encoding     bool
+	hwSupport    map[string]bool
 }
 
-var progressInfomation = new(progressInfo)
+var hardwareType int
+var droppedFile fyne.URI
+var outFile fyne.URI
+var dropped bool = false
+var codec int
+var fps int
+var resolution int
+
+type hbProgress struct {
+	State   string // WORKING | WORKDONE
+	Working struct {
+		ETASeconds int
+		Hours      int
+		Minutes    int
+		Pass       int
+		PassCount  int
+		PassID     int
+		Paused     bool
+		Progress   float32
+		Rate       float32
+		RateAvg    float32
+		Seconds    int
+		SequenceID int
+	}
+	mu sync.Mutex
+}
+
+var progressInfomation = new(hbProgress)
 
 var softwareCodecs = map[int]string{
 	0: "x264",
@@ -82,34 +118,60 @@ type videoMetadata struct {
 	} `json:"TitleList"`
 }
 
+func (m *model) checkHardware() {
+	hw, err := handbrake.HardwareCheck("HandBrakeCLI")
+	if err != nil {
+		fmt.Println(err)
+	}
+	m.hwSupport = hw
+}
+
+// Sets the selected video file
+func selectInput() {
+	filename, err := d.File().Filter("Video File", "mp4", "mkv", "webm", "avi", "mov", "wmv").Title("Select a File").Load()
+	if err != nil {
+		fmt.Println(err)
+	}
+	fmt.Println("Selected file:", filename)
+	filePath := storage.NewFileURI(filename)
+	reader, err := storage.Reader(filePath)
+	if err != nil {
+		fmt.Println(err)
+	}
+	droppedFile = reader.URI()
+	outFile = reader.URI()
+}
+
+func selectOutput() {
+	filename, err := d.File().Title("Output File Location").Save()
+	if err != nil {
+		fmt.Println(err)
+	}
+	fmt.Println("Selected file:", filename)
+	filePath := storage.NewFileURI(filename)
+	reader, err := storage.Reader(filePath)
+	if err != nil {
+		fmt.Println(err)
+	}
+	outFile = reader.URI()
+	fmt.Println(outFile.Path())
+}
+
 func ticksToSeconds(t int) float32 {
 	return float32(t / 90000)
 }
 
 func progressFunc(j *handbrake.HbJob) {
-	type hbProgress struct {
-		State   string // WORKING | WORKDONE
-		Working struct {
-			ETASeconds int
-			Hours      int
-			Minutes    int
-			Pass       int
-			PassCount  int
-			PassID     int
-			Paused     bool
-			Progress   float32
-			Rate       float32
-			RateAvg    float32
-			Seconds    int
-			SequenceID int
-		}
-	}
-	p := hbProgress{}
-	json.Unmarshal(j.GetProgress(), &p)
-	fmt.Printf("Pass %d/%d\nProgress: %f\n", p.Working.Pass, p.Working.PassCount, p.Working.Progress)
-	progressInfomation.pass = p.Working.Pass
-	progressInfomation.totalPasses = p.Working.PassCount
-	progressInfomation.percent = float64(p.Working.Progress)
+	progressInfomation.mu.Lock()
+	defer progressInfomation.mu.Unlock()
+	json.Unmarshal(j.GetProgress(), &progressInfomation)
+}
+
+func readProgress() *hbProgress {
+	progressInfomation.mu.Lock()
+	defer progressInfomation.mu.Unlock()
+	p := progressInfomation // TODO: should probably check addresses
+	return p
 }
 
 func getCodec() string {
@@ -154,7 +216,7 @@ func compress() {
 
 	// 3. Calculate bitrate
 	safetyMargin := 0.98
-	if codec > 2 { // GPU Encode
+	if hardwareType == 1 { // GPU Encode
 		safetyMargin = .9
 	}
 

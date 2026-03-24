@@ -13,66 +13,150 @@ import (
 	"fyne.io/fyne/v2/data/validation"
 	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/layout"
-	"fyne.io/fyne/v2/storage"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
-	"github.com/Gordon-T/handbrake-go"
 	"github.com/skratchdot/open-golang/open"
-	d "github.com/sqweek/dialog"
 )
 
 var cancel context.CancelFunc
 var encoding bool
 
-var hardwareType int
-var droppedFile fyne.URI
-var outFile fyne.URI
-var dropped bool = false
-var codec int
-var fps int
-var resolution int
-var filesize *widget.Entry
-var hardwareInfo map[string]bool //map[nvenc:true qsv:false vce:false vcn:false]
+type view struct {
+	inputLabel          *widget.Label
+	outputLabel         *widget.Label
+	inputButton         *widget.Button
+	outputButton        *widget.Button
+	softwareCodecRadio  *widget.RadioGroup
+	hardwareCodecRadio  *widget.RadioGroup
+	fpsSelection        *widget.Select
+	resolutionSelection *widget.Select
+	filesizeEntry       *widget.Entry
+	passCountLabel      *widget.Label
+	cancelButton        *widget.Button
+	progressDialog      *dialog.CustomDialog
+	doneDialog          *dialog.CustomDialog
+	runButton           *widget.Button
+	progressBar         *widget.ProgressBar
+	tabs                *fyne.Container
 
-// Sets the selected video file
-func selectInput() {
-	filename, err := d.File().Filter("Video File", "mp4", "mkv", "webm", "avi", "mov", "wmv").Title("Select a File").Load()
-	if err != nil {
-		fmt.Println(err)
-	}
-	fmt.Println("Selected file:", filename)
-	filePath := storage.NewFileURI(filename)
-	reader, err := storage.Reader(filePath)
-	if err != nil {
-		fmt.Println(err)
-	}
-	droppedFile = reader.URI()
-	outFile = reader.URI()
+	w fyne.Window
 }
 
-func selectOutput() {
-	filename, err := d.File().Title("Output File Location").Save()
-	if err != nil {
-		fmt.Println(err)
+func (v *view) updateInputLabel(s string) {
+	v.inputLabel.SetText(s)
+}
+
+func (v *view) updateOutputLabel(s string) {
+	v.outputLabel.SetText(s)
+}
+
+func (v *view) updatePassCountLabel(s string) {
+	v.passCountLabel.SetText(s)
+}
+
+func (v *view) handleProgressDialog() {
+	ticker := time.NewTicker(200 * time.Millisecond)
+	defer ticker.Stop()
+
+	for range ticker.C {
+		p := readProgress()
+		fyne.Do(func() {
+			v.passCountLabel.SetText("Status: " + p.State + "\nPass " + strconv.Itoa(p.Working.Pass) + "/" + strconv.Itoa(p.Working.PassCount) + "\n" + "ETA: " + strconv.Itoa(p.Working.ETASeconds) + " seconds")
+			v.progressBar.SetValue(float64(p.Working.Progress))
+		})
+
+		if !encoding {
+			fyne.Do(func() {
+				v.progressDialog.Hide()
+				v.doneDialog.Show()
+				fyne.CurrentApp().SendNotification(&fyne.Notification{
+					Title:   "CompressCord",
+					Content: "Encode done!",
+				})
+			})
+			return
+		}
 	}
-	fmt.Println("Selected file:", filename)
-	filePath := storage.NewFileURI(filename)
-	reader, err := storage.Reader(filePath)
-	if err != nil {
-		fmt.Println(err)
-	}
-	outFile = reader.URI()
-	fmt.Println(outFile.Path())
+}
+
+var filesize *widget.Entry
+
+func (v *view) makeUI(p *presenter) {
+
+	v.inputLabel = widget.NewLabel("")
+
+	v.outputLabel = widget.NewLabel("")
+
+	v.inputButton = widget.NewButtonWithIcon("Selected File: ", theme.FolderIcon(),
+		func() {
+			p.onInputClicked()
+		})
+
+	v.outputButton = widget.NewButtonWithIcon("Output File: ", theme.FolderIcon(),
+		func() {
+			p.onOutputClicked()
+		})
+
+	v.softwareCodecRadio = widget.NewRadioGroup([]string{"x264/AVC", "x265/HEVC", "AV1"},
+		func(s string) {
+			p.onSoftwareRadioClicked(s)
+		})
+	v.softwareCodecRadio.Horizontal = true
+	v.softwareCodecRadio.Required = true
+	v.softwareCodecRadio.SetSelected("NVENC x264")
+
+	v.hardwareCodecRadio = widget.NewRadioGroup([]string{"NVENC x264", "NVENC x265"},
+		func(s string) {
+			p.onHardwareRadioClicked(s)
+		})
+	v.hardwareCodecRadio.Horizontal = true
+	v.hardwareCodecRadio.Required = true
+	v.hardwareCodecRadio.SetSelected("Software/CPU Based")
+
+	v.fpsSelection = widget.NewSelect([]string{"Original", "30", "60"},
+		func(s string) {
+			p.onFpsClicked(s)
+		})
+	v.fpsSelection.SetSelectedIndex(0)
+
+	v.resolutionSelection = widget.NewSelect([]string{"Original", "480p", "720p", "1080p", "1440p", "2160p"},
+		func(s string) {
+			p.onResolutionClicked(s)
+		})
+	v.resolutionSelection.SetSelectedIndex(0)
+
+	v.filesizeEntry = widget.NewEntry()
+	v.filesizeEntry.ExtendBaseWidget(v.filesizeEntry)
+	v.filesizeEntry.Validator = validation.NewRegexp(`^\d+(\.\d+)?$`, "Must be a integer or decimal")
+	v.filesizeEntry.SetPlaceHolder("MB in number")
+	v.filesizeEntry.SetText("10")
+
+	v.progressDialog = dialog.NewCustomWithoutButtons("Progress", container.NewVBox( // TODO: Clean up progress after completion or cancellation
+		v.passCountLabel,
+		v.progressBar,
+		v.cancelButton,
+	), v.w)
+
+	v.doneDialog = dialog.NewCustom("Encode Complete", "Close",
+		container.NewVBox(
+			widget.NewLabel(""),
+			widget.NewButton("Open Folder", func() {
+				p.onOpenFolderClicked()
+			}),
+		), v.w)
+
+	v.runButton = widget.NewButton("Compress",
+		func() {
+			v.progressDialog.Show()
+			v.progressDialog.Resize(fyne.NewSize(300, 125))
+			p.onRunClicked()
+		})
+
+	v.progressBar = widget.NewProgressBar()
 }
 
 func main() {
 	// ----------Setup-------------
-	hw, err := handbrake.HardwareCheck("HandBrakeCLI")
-	if err != nil {
-		fmt.Println(err)
-	}
-	hardwareInfo = hw
-
 	os.Setenv("FYNE_THEME", "light")
 	a := app.New()
 	w := a.NewWindow("CompressCord")
@@ -113,7 +197,7 @@ func main() {
 	sCodecs.Required = true
 	sCodecs.SetSelected("x264/AVC")
 
-	var hCodecs = widget.NewRadioGroup([]string{"NVENC x264", "NVENC x265"}, func(s string) {
+	var hCodecs = widget.NewRadioGroup([]string{"NVENC x264", "NVENC x265"}, func(s string) { // TODO: Use hardware check and dynamically populate this
 		switch s {
 		case "NVENC x264":
 			codec = 0
@@ -282,6 +366,7 @@ func main() {
 		}
 		dropped = true
 		droppedFile = uris[0]
+
 		inputLabel.SetText("../" + droppedFile.Name())
 		outputLabel.SetText("../" + droppedFile.Name())
 		w.SetContent(tabs)
