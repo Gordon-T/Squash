@@ -15,7 +15,6 @@ import (
 	"fyne.io/fyne/v2/layout"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
-	"github.com/skratchdot/open-golang/open"
 )
 
 var cancel context.CancelFunc
@@ -37,9 +36,11 @@ type view struct {
 	doneDialog          *dialog.CustomDialog
 	runButton           *widget.Button
 	progressBar         *widget.ProgressBar
-	tabs                *fyne.Container
-
-	w fyne.Window
+	tabs                *container.AppTabs
+	home                *fyne.Container
+	dropScreen          *fyne.Container
+	a                   fyne.App
+	w                   fyne.Window
 }
 
 func (v *view) updateInputLabel(s string) {
@@ -80,6 +81,16 @@ func (v *view) handleProgressDialog() {
 }
 
 var filesize *widget.Entry
+
+func viewInit() *view {
+	v := &view{}
+	os.Setenv("FYNE_THEME", "light")
+	v.a = app.New()
+	v.w = v.a.NewWindow("CompressCord")
+	v.w.SetFixedSize(true)
+	v.w.Resize(fyne.NewSize(445, 525))
+	return v
+}
 
 func (v *view) makeUI(p *presenter) {
 
@@ -153,9 +164,53 @@ func (v *view) makeUI(p *presenter) {
 		})
 
 	v.progressBar = widget.NewProgressBar()
+
+	var codecSelection = container.NewStack()
+
+	var fpsLabel = widget.NewRichTextFromMarkdown("**Framerate:**")
+	var resLabel = widget.NewRichTextFromMarkdown("**Resolution:**")
+	v.home = container.New(layout.NewVBoxLayout(),
+		v.inputButton,
+		v.outputButton,
+		widget.NewSeparator(),
+		container.NewCenter(widget.NewRichTextFromMarkdown("**Video Encoder Hardware**")),
+		v.hardwareCodecRadio,
+		container.NewCenter(widget.NewRichTextFromMarkdown("**Video Codec**")),
+		codecSelection,
+		widget.NewSeparator(),
+		container.NewHBox(fpsLabel, v.fpsSelection, resLabel, v.resolutionSelection),
+		container.NewCenter(widget.NewRichTextFromMarkdown("**Target File Size (MB)**")),
+		v.filesizeEntry,
+		v.runButton,
+	)
+
+	v.dropScreen = container.NewCenter(
+		widget.NewButtonWithIcon("Drag and drop video file or click to browse...", theme.FolderOpenIcon(), func() {
+			selectInput()
+			v.inputLabel.SetText("../" + droppedFile.Name())
+			v.outputLabel.SetText("../" + droppedFile.Name())
+			v.w.SetContent(v.tabs)
+		}),
+	)
+
+	v.tabs = container.NewAppTabs(
+		container.NewTabItemWithIcon("", theme.HomeIcon(), v.home),
+		container.NewTabItemWithIcon("", theme.SettingsIcon(), widget.NewLabel("")),
+	)
+	v.tabs.SetTabLocation(container.TabLocationTop)
 }
 
 func main() {
+	var model = modelInit()
+	var view = viewInit()
+	var presenter = presenterInit(view, model)
+	presenter.v.makeUI(presenter)
+	fmt.Println("here")
+	presenter.v.w.SetContent(presenter.v.dropScreen)
+	presenter.v.w.ShowAndRun()
+}
+
+/* func main() {
 	// ----------Setup-------------
 	os.Setenv("FYNE_THEME", "light")
 	a := app.New()
@@ -375,3 +430,4 @@ func main() {
 	w.SetContent(vSelectionCon)
 	w.ShowAndRun()
 }
+*/

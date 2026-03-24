@@ -118,6 +118,10 @@ type videoMetadata struct {
 	} `json:"TitleList"`
 }
 
+func modelInit() *model {
+	return &model{}
+}
+
 func (m *model) checkHardware() {
 	hw, err := handbrake.HardwareCheck("HandBrakeCLI")
 	if err != nil {

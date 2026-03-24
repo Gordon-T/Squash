@@ -7,6 +7,13 @@ type presenter struct {
 	m model
 }
 
+func presenterInit(v *view, m *model) *presenter {
+	p := &presenter{}
+	p.m = *m
+	p.v = *v
+	return p
+}
+
 func (p *presenter) setInputLabel(s string) {
 	p.v.updateInputLabel(s)
 }
