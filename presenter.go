@@ -1,6 +1,8 @@
 package main
 
-import "github.com/skratchdot/open-golang/open"
+import (
+	"github.com/skratchdot/open-golang/open"
+)
 
 type presenter struct {
 	v view
@@ -45,6 +47,18 @@ func (p *presenter) onRunClicked() {
 	p.m.encoding = true
 	go compress()
 	go p.v.handleProgressDialog()
+}
+
+func (p *presenter) onEncoderTypeRadioClicked(s string) {
+	switch s {
+	case "Software/CPU Based":
+		p.m.hardwareType = 0
+		p.v.setCodecStack(p.m.hardwareType)
+	case "GPU Hardware Accelerated":
+		p.m.hardwareType = 1
+		p.v.setCodecStack(p.m.hardwareType)
+	}
+
 }
 
 func (p *presenter) onSoftwareRadioClicked(s string) {

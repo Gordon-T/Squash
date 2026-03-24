@@ -25,6 +25,8 @@ type view struct {
 	outputLabel         *widget.Label
 	inputButton         *widget.Button
 	outputButton        *widget.Button
+	encoderTypeRadio    *widget.RadioGroup
+	codecStack          *fyne.Container
 	softwareCodecRadio  *widget.RadioGroup
 	hardwareCodecRadio  *widget.RadioGroup
 	fpsSelection        *widget.Select
@@ -80,6 +82,16 @@ func (v *view) handleProgressDialog() {
 	}
 }
 
+func (v *view) setCodecStack(i int) {
+	switch i {
+	case 0:
+		v.codecStack.Objects = []fyne.CanvasObject{v.softwareCodecRadio}
+	case 1:
+		v.codecStack.Objects = []fyne.CanvasObject{v.hardwareCodecRadio}
+	}
+	v.codecStack.Refresh()
+}
+
 var filesize *widget.Entry
 
 func viewInit() *view {
@@ -108,13 +120,21 @@ func (v *view) makeUI(p *presenter) {
 			p.onOutputClicked()
 		})
 
+	v.encoderTypeRadio = widget.NewRadioGroup([]string{"Software/CPU Based", "GPU Hardware Accelerated"},
+		func(s string) {
+			p.onEncoderTypeRadioClicked(s)
+		})
+	v.encoderTypeRadio.Horizontal = true
+	v.encoderTypeRadio.Required = true
+	v.encoderTypeRadio.Selected = "Software/CPU Based"
+
 	v.softwareCodecRadio = widget.NewRadioGroup([]string{"x264/AVC", "x265/HEVC", "AV1"},
 		func(s string) {
 			p.onSoftwareRadioClicked(s)
 		})
 	v.softwareCodecRadio.Horizontal = true
 	v.softwareCodecRadio.Required = true
-	v.softwareCodecRadio.SetSelected("NVENC x264")
+	v.softwareCodecRadio.Selected = "x264/AVC"
 
 	v.hardwareCodecRadio = widget.NewRadioGroup([]string{"NVENC x264", "NVENC x265"},
 		func(s string) {
@@ -122,7 +142,10 @@ func (v *view) makeUI(p *presenter) {
 		})
 	v.hardwareCodecRadio.Horizontal = true
 	v.hardwareCodecRadio.Required = true
-	v.hardwareCodecRadio.SetSelected("Software/CPU Based")
+	v.hardwareCodecRadio.Selected = "NVENC x264"
+
+	v.codecStack = container.NewStack()
+	v.codecStack.Objects = []fyne.CanvasObject{v.softwareCodecRadio}
 
 	v.fpsSelection = widget.NewSelect([]string{"Original", "30", "60"},
 		func(s string) {
@@ -165,18 +188,15 @@ func (v *view) makeUI(p *presenter) {
 
 	v.progressBar = widget.NewProgressBar()
 
-	var codecSelection = container.NewStack()
-
 	var fpsLabel = widget.NewRichTextFromMarkdown("**Framerate:**")
 	var resLabel = widget.NewRichTextFromMarkdown("**Resolution:**")
 	v.home = container.New(layout.NewVBoxLayout(),
-		v.inputButton,
-		v.outputButton,
+		container.NewVBox(container.NewHBox(v.inputButton, v.inputLabel), container.NewHBox(v.outputButton, v.outputLabel)),
 		widget.NewSeparator(),
 		container.NewCenter(widget.NewRichTextFromMarkdown("**Video Encoder Hardware**")),
-		v.hardwareCodecRadio,
+		v.encoderTypeRadio,
 		container.NewCenter(widget.NewRichTextFromMarkdown("**Video Codec**")),
-		codecSelection,
+		v.codecStack,
 		widget.NewSeparator(),
 		container.NewHBox(fpsLabel, v.fpsSelection, resLabel, v.resolutionSelection),
 		container.NewCenter(widget.NewRichTextFromMarkdown("**Target File Size (MB)**")),
