@@ -28,7 +28,9 @@ type view struct {
 	fpsSelection        *widget.Select
 	resolutionSelection *widget.Select
 	filesizeEntry       *widget.Entry
+	progressStatus      *widget.Label
 	passCountLabel      *widget.Label
+	etaCounterLabel     *widget.Label
 	cancelButton        *widget.Button
 	progressDialog      *dialog.CustomDialog
 	doneDialog          *dialog.CustomDialog
@@ -53,25 +55,46 @@ func (v *view) updatePassCountLabel(s string) {
 	v.passCountLabel.SetText(s)
 }
 
-func (v *view) handleProgressDialog(checkFunc func() bool) {
+func (p *presenter) handleProgressDialog(checkFunc func() bool) {
 	ticker := time.NewTicker(200 * time.Millisecond)
 	defer ticker.Stop()
 
 	for range ticker.C {
-		p := readProgress()
+		var progressData = p.readProgress()
+		var state = "STARTING"
+		var passCount = ""
+		var totalPasses = ""
+		var etaSeconds = "Calculating"
+		var progressPercent float64
+		if progressData != nil {
+			state = progressData.State
+			if state == "" {
+				state = "STARTING"
+			}
+			passCount = strconv.Itoa(progressData.Working.Pass)
+			totalPasses = strconv.Itoa(progressData.Working.PassCount)
+			etaSeconds = strconv.Itoa(progressData.Working.ETASeconds)
+			if etaSeconds == "0" && (state == "STARTING" || state == "SCANNING" || state == "WORKING") {
+				etaSeconds = "Calculating"
+			}
+			progressPercent = float64(progressData.Working.Progress)
+		}
 		fyne.Do(func() { // TODO: separate each line and clean up after done
-			v.passCountLabel.SetText("Status: " + p.State + "\nPass " + strconv.Itoa(p.Working.Pass) + "/" + strconv.Itoa(p.Working.PassCount) + "\n" + "ETA: " + strconv.Itoa(p.Working.ETASeconds) + " seconds")
-			v.progressBar.SetValue(float64(p.Working.Progress))
+			p.v.progressStatus.SetText("Status: " + state)
+			p.v.passCountLabel.SetText("Pass: " + passCount + "/" + totalPasses)
+			p.v.etaCounterLabel.SetText("ETA: " + etaSeconds + " seconds")
+			p.v.progressBar.SetValue(float64(progressPercent))
 		})
 
 		if !checkFunc() {
 			fyne.Do(func() {
-				v.progressDialog.Hide()
-				v.doneDialog.Show()
+				p.v.progressDialog.Hide()
+				p.v.doneDialog.Show()
 				fyne.CurrentApp().SendNotification(&fyne.Notification{
 					Title:   "CompressCord",
 					Content: "Encode done!",
 				})
+				p.clearProgress()
 			})
 			return
 		}
@@ -86,6 +109,13 @@ func (v *view) setCodecStack(i int) {
 		v.codecStack.Objects = []fyne.CanvasObject{v.hardwareCodecRadio}
 	}
 	v.codecStack.Refresh()
+}
+
+func (v *view) resetProgress() {
+	v.progressStatus.SetText("Status: STARTING")
+	v.passCountLabel.SetText("Pass: / ")
+	v.etaCounterLabel.SetText("ETA: ")
+	v.progressBar.SetValue(0)
 }
 
 func viewInit() *view {
@@ -159,15 +189,19 @@ func (v *view) makeUI(p *presenter) {
 	v.filesizeEntry.SetPlaceHolder("MB in number")
 	v.filesizeEntry.SetText("10")
 
-	v.passCountLabel = widget.NewLabel("")
+	v.progressStatus = widget.NewLabel("Status: STARTING")
+	v.passCountLabel = widget.NewLabel("Pass: / ")
+	v.etaCounterLabel = widget.NewLabel("ETA: ")
 	v.progressBar = widget.NewProgressBar()
 	v.cancelButton = widget.NewButton("Cancel",
 		func() {
 			p.onCancelClicked()
 		})
 
-	v.progressDialog = dialog.NewCustomWithoutButtons("Progress", container.NewVBox( // TODO: Clean up progress after completion or cancellation
+	v.progressDialog = dialog.NewCustomWithoutButtons("Progress", container.NewVBox(
+		v.progressStatus,
 		v.passCountLabel,
+		v.etaCounterLabel,
 		v.progressBar,
 		v.cancelButton,
 	), v.w)

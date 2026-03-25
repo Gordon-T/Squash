@@ -41,15 +41,20 @@ func (p *presenter) onOutputClicked() {
 
 func (p *presenter) onCancelClicked() {
 	p.m.cancel()
-	//TODO: clean up progress dialog strings
+	p.clearProgress()
+}
+
+func (p *presenter) clearProgress() {
+	p.m.resetProgress()
+	p.v.resetProgress()
 }
 
 func (p *presenter) onRunClicked(s string) {
+	p.clearProgress()
 	p.m.encoding = true
 	p.m.updateFilesize(s)
 	go p.m.compress()
-	go p.v.handleProgressDialog(p.m.isEncoding)
-	//TODO: clean up progress dialog strings
+	go p.handleProgressDialog(p.m.isEncoding)
 }
 
 func (p *presenter) onEncoderTypeRadioClicked(s string) {
@@ -62,6 +67,10 @@ func (p *presenter) onEncoderTypeRadioClicked(s string) {
 		p.v.setCodecStack(p.m.hardwareType)
 	}
 
+}
+
+func (p *presenter) readProgress() *hbProgress {
+	return p.m.readProgress()
 }
 
 func (p *presenter) onSoftwareRadioClicked(s string) {

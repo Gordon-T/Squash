@@ -14,17 +14,18 @@ import (
 )
 
 type model struct {
-	hardwareType int
-	inputFile    fyne.URI
-	outputFile   fyne.URI
-	dropped      bool
-	codec        int
-	fps          int
-	resolution   int
-	encoding     bool
-	filesize     float64
-	hwSupport    map[string]bool
-	cancel       context.CancelFunc
+	hardwareType       int
+	inputFile          fyne.URI
+	outputFile         fyne.URI
+	dropped            bool
+	codec              int
+	fps                int
+	resolution         int
+	encoding           bool
+	filesize           float64
+	hwSupport          map[string]bool
+	cancel             context.CancelFunc
+	progressInfomation *hbProgress
 }
 
 type hbProgress struct {
@@ -45,8 +46,6 @@ type hbProgress struct {
 	}
 	mu sync.Mutex
 }
-
-var progressInfomation = new(hbProgress)
 
 var softwareCodecs = map[int]string{
 	0: "x264",
@@ -113,7 +112,9 @@ type videoMetadata struct {
 }
 
 func modelInit() *model {
-	return &model{}
+	m := &model{}
+	m.progressInfomation = new(hbProgress)
+	return m
 }
 
 func (m *model) checkHardware() {
@@ -229,17 +230,23 @@ func ticksToSeconds(t int) float32 {
 	return float32(t / 90000)
 }
 
-func progressFunc(j *handbrake.HbJob) {
-	progressInfomation.mu.Lock()
-	defer progressInfomation.mu.Unlock()
-	json.Unmarshal(j.GetProgress(), &progressInfomation)
+// Used to safely retrieve progress info from handbrake-go's GetProgress()
+func (m *model) getProgress(j *handbrake.HbJob) {
+	m.progressInfomation.mu.Lock()
+	defer m.progressInfomation.mu.Unlock()
+	json.Unmarshal(j.GetProgress(), &m.progressInfomation)
 }
 
-func readProgress() *hbProgress {
-	progressInfomation.mu.Lock()
-	defer progressInfomation.mu.Unlock()
-	p := progressInfomation // TODO: should probably check addresses
+// Exposes progress information to presenter
+func (m *model) readProgress() *hbProgress {
+	m.progressInfomation.mu.Lock()
+	defer m.progressInfomation.mu.Unlock()
+	p := m.progressInfomation // TODO: should probably check addresses
 	return p
+}
+
+func (m *model) resetProgress() {
+	m.progressInfomation = new(hbProgress)
 }
 
 func (m *model) getCodec() string {
@@ -321,20 +328,23 @@ func (m *model) compress() {
 		hbArgs["rate"] = fMap[m.fps]
 	}
 
+	// 7. Determine output directory and name
 	var outputCodecName string
 	if m.hardwareType == 0 {
 		outputCodecName = softwareCodecs[m.codec]
 	} else {
 		outputCodecName = hardwareCodecs[m.codec]
 	}
-	var tempOutputFile = fileDirectory + fileNameMinusExt + "_" + outputCodecName + ".mp4" //m.inputFile.Extension()
+	var tempOutputFile = fileDirectory + fileNameMinusExt + "_" + outputCodecName + ".mp4" //m.inputFile.Extension() //TODO: Replace with selected output location
+
+	// 8. Run job
 	var j = handbrake.CreateJob(m.inputFile.Path(), tempOutputFile, "HandBrakeCLI", hbArgs)
 	fmt.Printf("%s\n", hbArgs)
 	fmt.Println("OutputFile: " + tempOutputFile)
 
 	var ctx context.Context
 	ctx, m.cancel = context.WithCancel(context.Background())
-	err = handbrake.Run(j, false, progressFunc, ctx)
+	err = handbrake.Run(j, false, m.getProgress, ctx)
 	m.encoding = false
 	if err != nil {
 		fmt.Println(err)
