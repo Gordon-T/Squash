@@ -118,7 +118,7 @@ func modelInit() *model {
 }
 
 func (m *model) checkHardware() {
-	hw, err := handbrake.HardwareCheck("HandBrakeCLI")
+	hw, err := handbrake.HardwareCheck("HandBrakeCLI", true) // map[nvenc:true qsv:false vce:false vcn:false]
 	if err != nil {
 		fmt.Println(err)
 	}
@@ -260,7 +260,7 @@ func (m *model) getCodec() string {
 func (m *model) compress() {
 	m.encoding = true
 	fmt.Println("Starting compress process")
-	meta, err := handbrake.ScanMetadata(m.inputFile.Path(), "HandBrakeCLI")
+	meta, err := handbrake.ScanMetadata(m.inputFile.Path(), "HandBrakeCLI", true)
 	if err != nil {
 		fmt.Println(err)
 	}
@@ -344,7 +344,7 @@ func (m *model) compress() {
 
 	var ctx context.Context
 	ctx, m.cancel = context.WithCancel(context.Background())
-	err = handbrake.Run(j, false, m.getProgress, ctx)
+	err = handbrake.Run(j, true, m.getProgress, ctx)
 	m.encoding = false
 	if err != nil {
 		fmt.Println(err)
