@@ -23,6 +23,7 @@ type view struct {
 	encoderTypeRadio    *widget.RadioGroup
 	codecStack          *fyne.Container
 	softwareCodecRadio  *widget.RadioGroup
+	hwStrings           []string
 	hardwareCodecRadio  *widget.RadioGroup
 	fpsSelection        *widget.Select
 	resolutionSelection *widget.Select
@@ -100,6 +101,20 @@ func (p *presenter) handleProgressDialog(checkFunc func() bool) {
 	}
 }
 
+func viewInit() *view {
+	v := &view{}
+	os.Setenv("FYNE_THEME", "light")
+	v.a = app.New()
+	v.w = v.a.NewWindow("CompressCord")
+	v.w.SetFixedSize(true)
+	v.w.Resize(fyne.NewSize(500, 525))
+	return v
+}
+
+func (p *presenter) getHwStrings() {
+	p.v.hwStrings = p.getHwSupport()
+}
+
 func (v *view) setCodecStack(i int) {
 	switch i {
 	case 0:
@@ -115,16 +130,6 @@ func (v *view) resetProgress() {
 	v.passCountLabel.SetText("Pass: / ")
 	v.etaCounterLabel.SetText("ETA: ")
 	v.progressBar.SetValue(0)
-}
-
-func viewInit() *view {
-	v := &view{}
-	os.Setenv("FYNE_THEME", "light")
-	v.a = app.New()
-	v.w = v.a.NewWindow("CompressCord")
-	v.w.SetFixedSize(true)
-	v.w.Resize(fyne.NewSize(445, 525))
-	return v
 }
 
 func (v *view) makeUI(p *presenter) {
@@ -159,7 +164,7 @@ func (v *view) makeUI(p *presenter) {
 	v.softwareCodecRadio.Required = true
 	v.softwareCodecRadio.Selected = "x264/AVC"
 
-	v.hardwareCodecRadio = widget.NewRadioGroup([]string{"NVENC x264", "NVENC x265"}, // TODO: Dynamically populate this?
+	v.hardwareCodecRadio = widget.NewRadioGroup(v.hwStrings,
 		func(s string) {
 			p.onHardwareRadioClicked(s)
 		})

@@ -117,12 +117,23 @@ func modelInit() *model {
 	return m
 }
 
-func (m *model) checkHardware() {
+func (m *model) checkHardware() []string {
 	hw, err := handbrake.HardwareCheck("HandBrakeCLI", true) // map[nvenc:true qsv:false vce:false vcn:false]
 	if err != nil {
 		fmt.Println(err)
 	}
 	m.hwSupport = hw
+
+	var s []string
+	if hw["nvenc"] {
+		s = append(s, "NVENC x264", "NVENC x265")
+	}
+	if hw["vce"] {
+		s = append(s, "VCE x264", "VCE x265")
+	}
+	// TODO: check qsv codecs
+
+	return s
 }
 
 func (m *model) updateSoftwareEncoderType(s string) {
@@ -142,6 +153,10 @@ func (m *model) updateHardwareEncoderType(s string) {
 		m.codec = 0
 	case "NVENC x265":
 		m.codec = 1
+	case "VCE x264":
+		m.codec = 2
+	case "VCE x265":
+		m.codec = 3
 	}
 }
 

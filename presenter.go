@@ -13,6 +13,8 @@ func presenterInit(v *view, m *model) *presenter {
 	p := &presenter{}
 	p.m = *m
 	p.v = *v
+
+	p.getHwStrings() // TODO: should probably find a way to move to main
 	return p
 }
 
@@ -67,6 +69,10 @@ func (p *presenter) onEncoderTypeRadioClicked(s string) {
 		p.v.setCodecStack(p.m.hardwareType)
 	}
 
+}
+
+func (p *presenter) getHwSupport() []string {
+	return p.m.checkHardware()
 }
 
 func (p *presenter) readProgress() *hbProgress {
