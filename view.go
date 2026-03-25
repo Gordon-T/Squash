@@ -1,7 +1,6 @@
 package main
 
 import (
-	"fmt"
 	"os"
 	"strconv"
 	"time"
@@ -160,7 +159,7 @@ func (v *view) makeUI(p *presenter) {
 	v.softwareCodecRadio.Required = true
 	v.softwareCodecRadio.Selected = "x264/AVC"
 
-	v.hardwareCodecRadio = widget.NewRadioGroup([]string{"NVENC x264", "NVENC x265"},
+	v.hardwareCodecRadio = widget.NewRadioGroup([]string{"NVENC x264", "NVENC x265"}, // TODO: Dynamically populate this?
 		func(s string) {
 			p.onHardwareRadioClicked(s)
 		})
@@ -262,17 +261,6 @@ func (v *view) makeUI(p *presenter) {
 		outputLabel.SetText("../" + inputFile.Name())
 		w.SetContent(tabs)
 	}) */
-}
-
-func main() {
-	var model = modelInit()
-	var view = viewInit()
-
-	var presenter = presenterInit(view, model)
-	presenter.v.makeUI(presenter)
-	fmt.Println("here")
-	presenter.v.w.SetContent(presenter.v.dropScreen)
-	presenter.v.w.ShowAndRun()
 }
 
 /* func main() {
