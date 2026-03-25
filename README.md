@@ -10,11 +10,13 @@ A target file size video compressor for chat platforms like Discord using HandBr
 
 # TODO (because this shit isn't vibe coded)
 - Polish overall ui design
-  - Prevent ui state changes when job is in progress  
+  - Prevent ui state changes when job is in progress
   - Implement https://github.com/mindlesswhi/fyne-tooltip
-  - Implement progress tracking into ui from handbrake-go
+  - ~~Implement progress tracking into ui from handbrake-go~~
+  - Context menu support?
+  - Simple preset based mode?
 - Look into seamless handbrakecli distribution methods that respects gpl
   - Auto download at runtime
   - Or binary embed which would require gpl distribution requirements
 - Improve handbrake-go
-  - Add context support for force stopping jobs
+  - ~~Add context support for force stopping jobs~~
