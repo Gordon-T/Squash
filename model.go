@@ -24,6 +24,7 @@ type model struct {
 	encoding     bool
 	filesize     float64
 	hwSupport    map[string]bool
+	cancel       context.CancelFunc
 }
 
 type hbProgress struct {
@@ -189,6 +190,10 @@ func (m *model) isEncoding() bool {
 	return m.encoding
 }
 
+func (m *model) getCancel() context.CancelFunc {
+	return m.cancel
+}
+
 // Sets the selected video file
 func (m *model) selectInput() {
 	filename, err := d.File().Filter("Video File", "mp4", "mkv", "webm", "avi", "mov", "wmv").Title("Select a File").Load()
@@ -328,7 +333,7 @@ func (m *model) compress() {
 	fmt.Println("OutputFile: " + tempOutputFile)
 
 	var ctx context.Context
-	ctx, cancel = context.WithCancel(context.Background())
+	ctx, m.cancel = context.WithCancel(context.Background())
 	err = handbrake.Run(j, false, progressFunc, ctx)
 	m.encoding = false
 	if err != nil {

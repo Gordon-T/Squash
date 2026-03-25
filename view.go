@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"fmt"
 	"os"
 	"strconv"
@@ -16,8 +15,6 @@ import (
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 )
-
-var cancel context.CancelFunc // TODO: move to model and make methods that expose this
 
 type view struct {
 	inputLabel          *widget.Label
@@ -62,7 +59,7 @@ func (v *view) handleProgressDialog(checkFunc func() bool) {
 
 	for range ticker.C {
 		p := readProgress()
-		fyne.Do(func() {
+		fyne.Do(func() { // TODO: separate each line and clean up after done
 			v.passCountLabel.SetText("Status: " + p.State + "\nPass " + strconv.Itoa(p.Working.Pass) + "/" + strconv.Itoa(p.Working.PassCount) + "\n" + "ETA: " + strconv.Itoa(p.Working.ETASeconds) + " seconds")
 			v.progressBar.SetValue(float64(p.Working.Progress))
 		})
@@ -219,11 +216,24 @@ func (v *view) makeUI(p *presenter) {
 		container.NewTabItemWithIcon("", theme.SettingsIcon(), widget.NewLabel("")),
 	)
 	v.tabs.SetTabLocation(container.TabLocationTop)
+
+	// TODO: this shit
+	/* 	v.w.SetOnDropped(func(pos fyne.Position, uris []fyne.URI) {
+		if encoding {
+			return
+		}
+		inputFile = uris[0]
+
+		inputLabel.SetText("../" + inputFile.Name())
+		outputLabel.SetText("../" + inputFile.Name())
+		w.SetContent(tabs)
+	}) */
 }
 
 func main() {
 	var model = modelInit()
 	var view = viewInit()
+
 	var presenter = presenterInit(view, model)
 	presenter.v.makeUI(presenter)
 	fmt.Println("here")

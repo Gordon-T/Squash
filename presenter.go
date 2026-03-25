@@ -40,7 +40,8 @@ func (p *presenter) onOutputClicked() {
 }
 
 func (p *presenter) onCancelClicked() {
-	cancel()
+	p.m.cancel()
+	//TODO: clean up progress dialog strings
 }
 
 func (p *presenter) onRunClicked(s string) {
@@ -48,6 +49,7 @@ func (p *presenter) onRunClicked(s string) {
 	p.m.updateFilesize(s)
 	go p.m.compress()
 	go p.v.handleProgressDialog(p.m.isEncoding)
+	//TODO: clean up progress dialog strings
 }
 
 func (p *presenter) onEncoderTypeRadioClicked(s string) {
