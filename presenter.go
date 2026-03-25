@@ -29,86 +29,55 @@ func (p *presenter) setPassCountLabel(s string) {
 }
 
 func (p *presenter) onInputClicked() {
-	selectInput()
-	p.v.inputLabel.SetText("../" + droppedFile.Name())
-	p.v.outputLabel.SetText("../" + droppedFile.Name())
+	p.m.selectInput()
+	p.v.inputLabel.SetText("../" + p.m.inputFile.Name())
+	p.v.outputLabel.SetText("../" + p.m.inputFile.Name())
 }
 
 func (p *presenter) onOutputClicked() {
-	selectOutput()
-	p.v.outputLabel.SetText("../" + outFile.Name())
+	p.m.selectOutput()
+	p.v.outputLabel.SetText("../" + p.m.outputFile.Name())
 }
 
 func (p *presenter) onCancelClicked() {
 	cancel()
 }
 
-func (p *presenter) onRunClicked() {
+func (p *presenter) onRunClicked(s string) {
 	p.m.encoding = true
-	go compress()
-	go p.v.handleProgressDialog()
+	p.m.updateFilesize(s)
+	go p.m.compress()
+	go p.v.handleProgressDialog(p.m.isEncoding)
 }
 
 func (p *presenter) onEncoderTypeRadioClicked(s string) {
 	switch s {
 	case "Software/CPU Based":
-		p.m.hardwareType = 0
+		p.m.updateEncoderType(0)
 		p.v.setCodecStack(p.m.hardwareType)
 	case "GPU Hardware Accelerated":
-		p.m.hardwareType = 1
+		p.m.updateEncoderType(1)
 		p.v.setCodecStack(p.m.hardwareType)
 	}
 
 }
 
 func (p *presenter) onSoftwareRadioClicked(s string) {
-	switch s {
-	case "x264/AVC":
-		codec = 0
-	case "x265/HEVC":
-		codec = 1
-	case "AV1":
-		codec = 2
-	}
+	p.m.updateSoftwareEncoderType(s)
 }
 
 func (p *presenter) onHardwareRadioClicked(s string) {
-	switch s {
-	case "NVENC x264":
-		codec = 0
-	case "NVENC x265":
-		codec = 1
-	}
+	p.m.updateHardwareEncoderType(s)
 }
 
 func (p *presenter) onFpsClicked(s string) {
-	switch s {
-	case "Original":
-		fps = 0
-	case "30":
-		fps = 1
-	case "60":
-		fps = 2
-	}
+	p.m.updateFps(s)
 }
 
 func (p *presenter) onResolutionClicked(s string) {
-	switch s {
-	case "Original":
-		resolution = 0
-	case "480p":
-		resolution = 1
-	case "720p":
-		resolution = 3
-	case "1080p":
-		resolution = 4
-	case "1440p":
-		resolution = 4
-	case "2160p":
-		resolution = 4
-	}
+	p.m.updateResolution(s)
 }
 
 func (p *presenter) onOpenFolderClicked() {
-	open.Run(outFile.Path()[:len(outFile.Path())-len(outFile.Name())])
+	open.Run(p.m.outputFile.Path()[:len(p.m.outputFile.Path())-len(p.m.outputFile.Name())])
 }

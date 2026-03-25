@@ -15,23 +15,16 @@ import (
 
 type model struct {
 	hardwareType int
-	droppedFile  fyne.URI
-	outFile      fyne.URI
+	inputFile    fyne.URI
+	outputFile   fyne.URI
 	dropped      bool
 	codec        int
 	fps          int
 	resolution   int
 	encoding     bool
+	filesize     float64
 	hwSupport    map[string]bool
 }
-
-var hardwareType int
-var droppedFile fyne.URI
-var outFile fyne.URI
-var dropped bool = false
-var codec int
-var fps int
-var resolution int
 
 type hbProgress struct {
 	State   string // WORKING | WORKDONE
@@ -130,8 +123,74 @@ func (m *model) checkHardware() {
 	m.hwSupport = hw
 }
 
+func (m *model) updateSoftwareEncoderType(s string) {
+	switch s {
+	case "x264/AVC":
+		m.codec = 0
+	case "x265/HEVC":
+		m.codec = 1
+	case "AV1":
+		m.codec = 2
+	}
+}
+
+func (m *model) updateHardwareEncoderType(s string) {
+	switch s {
+	case "NVENC x264":
+		m.codec = 0
+	case "NVENC x265":
+		m.codec = 1
+	}
+}
+
+func (m *model) updateFps(s string) {
+	switch s {
+	case "Original":
+		m.fps = 0
+	case "30":
+		m.fps = 1
+	case "60":
+		m.fps = 2
+	}
+}
+
+func (m *model) updateResolution(s string) {
+	switch s {
+	case "Original":
+		m.resolution = 0
+	case "480p":
+		m.resolution = 1
+	case "720p":
+		m.resolution = 3
+	case "1080p":
+		m.resolution = 4
+	case "1440p":
+		m.resolution = 4
+	case "2160p":
+		m.resolution = 5
+	}
+}
+
+func (m *model) updateEncoderType(i int) {
+	m.hardwareType = i
+}
+
+func (m *model) updateFilesize(s string) {
+	var mb float64
+	var err error
+	mb, err = strconv.ParseFloat(s, 32)
+	if err != nil {
+		fmt.Println(err)
+	}
+	m.filesize = mb
+}
+
+func (m *model) isEncoding() bool {
+	return m.encoding
+}
+
 // Sets the selected video file
-func selectInput() {
+func (m *model) selectInput() {
 	filename, err := d.File().Filter("Video File", "mp4", "mkv", "webm", "avi", "mov", "wmv").Title("Select a File").Load()
 	if err != nil {
 		fmt.Println(err)
@@ -142,11 +201,11 @@ func selectInput() {
 	if err != nil {
 		fmt.Println(err)
 	}
-	droppedFile = reader.URI()
-	outFile = reader.URI()
+	m.inputFile = reader.URI()
+	m.outputFile = reader.URI()
 }
 
-func selectOutput() {
+func (m *model) selectOutput() {
 	filename, err := d.File().Title("Output File Location").Save()
 	if err != nil {
 		fmt.Println(err)
@@ -157,8 +216,8 @@ func selectOutput() {
 	if err != nil {
 		fmt.Println(err)
 	}
-	outFile = reader.URI()
-	fmt.Println(outFile.Path())
+	m.outputFile = reader.URI()
+	fmt.Println(m.outputFile.Path())
 }
 
 func ticksToSeconds(t int) float32 {
@@ -178,27 +237,27 @@ func readProgress() *hbProgress {
 	return p
 }
 
-func getCodec() string {
-	if hardwareType == 0 {
-		return softwareCodecs[codec]
+func (m *model) getCodec() string {
+	if m.hardwareType == 0 {
+		return softwareCodecs[m.codec]
 	} else {
-		return hardwareCodecs[codec]
+		return hardwareCodecs[m.codec]
 	}
 }
 
-func compress() {
-	encoding = true
+func (m *model) compress() {
+	m.encoding = true
 	fmt.Println("Starting compress process")
-	m, err := handbrake.ScanMetadata(droppedFile.Path(), "HandBrakeCLI")
+	meta, err := handbrake.ScanMetadata(m.inputFile.Path(), "HandBrakeCLI")
 	if err != nil {
 		fmt.Println(err)
 	}
 	var metadata = videoMetadata{}
-	err = json.Unmarshal(m, &metadata)
+	err = json.Unmarshal(meta, &metadata)
 	fmt.Printf("Metadata: %v", metadata)
 
-	var fileNameMinusExt = droppedFile.Path()[len(droppedFile.Path())-len(droppedFile.Name()) : len(droppedFile.Path())-len(droppedFile.Extension())]
-	var fileDirectory = droppedFile.Path()[:len(droppedFile.Path())-len(droppedFile.Name())]
+	var fileNameMinusExt = m.inputFile.Path()[len(m.inputFile.Path())-len(m.inputFile.Name()) : len(m.inputFile.Path())-len(m.inputFile.Extension())]
+	var fileDirectory = m.inputFile.Path()[:len(m.inputFile.Path())-len(m.inputFile.Name())]
 	fmt.Println(fileDirectory)
 
 	// Determine video stream bitrate
@@ -208,19 +267,13 @@ func compress() {
 	fmt.Printf("seconds: %f\n", seconds)
 
 	// 2. Get target file size in megabits
-	var filesizeText = filesize.Text // should also check if text is a valid number
-	fmt.Printf("filesizeText %v\n", filesizeText)
-	var mb float64
-	mb, err = strconv.ParseFloat(filesizeText, 32)
-	if err != nil {
-		fmt.Println(err)
-	}
+	var mb = m.filesize
 	var targetMegabits = float32(mb) * 8000
 	fmt.Printf("target mb: %f\n", targetMegabits)
 
 	// 3. Calculate bitrate
 	safetyMargin := 0.98
-	if hardwareType == 1 { // GPU Encode
+	if m.hardwareType == 1 { // GPU Encode
 		safetyMargin = .9
 	}
 
@@ -231,7 +284,7 @@ func compress() {
 	var hbArgs = handbrake.HbArgs{
 		"json":            "",
 		"optimize":        "",
-		"encoder":         getCodec(),
+		"encoder":         m.getCodec(),
 		"encoder-preset":  "7",
 		"encoder-level":   "auto",
 		"encoder-profile": "auto",
@@ -251,27 +304,33 @@ func compress() {
 	}
 
 	// 5. Apply resolution
-	if resolution != 0 {
-		hbArgs["width"] = rMap[resolution].width
-		hbArgs["height"] = rMap[resolution].height
-		fmt.Println("Width: " + rMap[resolution].width)
-		fmt.Println("Height: " + rMap[resolution].height)
+	if m.resolution != 0 {
+		hbArgs["width"] = rMap[m.resolution].width
+		hbArgs["height"] = rMap[m.resolution].height
+		fmt.Println("Width: " + rMap[m.resolution].width)
+		fmt.Println("Height: " + rMap[m.resolution].height)
 	}
 
 	// 6. Apply framerate
-	if fps != 0 {
-		hbArgs["rate"] = fMap[fps]
+	if m.fps != 0 {
+		hbArgs["rate"] = fMap[m.fps]
 	}
 
-	var outfile = fileDirectory + fileNameMinusExt + "_" + softwareCodecs[codec] + droppedFile.Extension()
-	var j = handbrake.CreateJob(droppedFile.Path(), outfile, "HandBrakeCLI", hbArgs)
+	var outputCodecName string
+	if m.hardwareType == 0 {
+		outputCodecName = softwareCodecs[m.codec]
+	} else {
+		outputCodecName = hardwareCodecs[m.codec]
+	}
+	var tempOutputFile = fileDirectory + fileNameMinusExt + "_" + outputCodecName + ".mp4" //m.inputFile.Extension()
+	var j = handbrake.CreateJob(m.inputFile.Path(), tempOutputFile, "HandBrakeCLI", hbArgs)
 	fmt.Printf("%s\n", hbArgs)
-	fmt.Println("Outfile: " + outfile)
+	fmt.Println("OutputFile: " + tempOutputFile)
 
 	var ctx context.Context
 	ctx, cancel = context.WithCancel(context.Background())
 	err = handbrake.Run(j, false, progressFunc, ctx)
-	encoding = false
+	m.encoding = false
 	if err != nil {
 		fmt.Println(err)
 		return

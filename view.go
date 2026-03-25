@@ -17,8 +17,7 @@ import (
 	"fyne.io/fyne/v2/widget"
 )
 
-var cancel context.CancelFunc
-var encoding bool
+var cancel context.CancelFunc // TODO: move to model and make methods that expose this
 
 type view struct {
 	inputLabel          *widget.Label
@@ -57,7 +56,7 @@ func (v *view) updatePassCountLabel(s string) {
 	v.passCountLabel.SetText(s)
 }
 
-func (v *view) handleProgressDialog() {
+func (v *view) handleProgressDialog(checkFunc func() bool) {
 	ticker := time.NewTicker(200 * time.Millisecond)
 	defer ticker.Stop()
 
@@ -68,7 +67,7 @@ func (v *view) handleProgressDialog() {
 			v.progressBar.SetValue(float64(p.Working.Progress))
 		})
 
-		if !encoding {
+		if !checkFunc() {
 			fyne.Do(func() {
 				v.progressDialog.Hide()
 				v.doneDialog.Show()
@@ -91,8 +90,6 @@ func (v *view) setCodecStack(i int) {
 	}
 	v.codecStack.Refresh()
 }
-
-var filesize *widget.Entry
 
 func viewInit() *view {
 	v := &view{}
@@ -165,6 +162,13 @@ func (v *view) makeUI(p *presenter) {
 	v.filesizeEntry.SetPlaceHolder("MB in number")
 	v.filesizeEntry.SetText("10")
 
+	v.passCountLabel = widget.NewLabel("")
+	v.progressBar = widget.NewProgressBar()
+	v.cancelButton = widget.NewButton("Cancel",
+		func() {
+			p.onCancelClicked()
+		})
+
 	v.progressDialog = dialog.NewCustomWithoutButtons("Progress", container.NewVBox( // TODO: Clean up progress after completion or cancellation
 		v.passCountLabel,
 		v.progressBar,
@@ -183,13 +187,12 @@ func (v *view) makeUI(p *presenter) {
 		func() {
 			v.progressDialog.Show()
 			v.progressDialog.Resize(fyne.NewSize(300, 125))
-			p.onRunClicked()
+			p.onRunClicked(v.filesizeEntry.Text)
 		})
-
-	v.progressBar = widget.NewProgressBar()
 
 	var fpsLabel = widget.NewRichTextFromMarkdown("**Framerate:**")
 	var resLabel = widget.NewRichTextFromMarkdown("**Resolution:**")
+
 	v.home = container.New(layout.NewVBoxLayout(),
 		container.NewVBox(container.NewHBox(v.inputButton, v.inputLabel), container.NewHBox(v.outputButton, v.outputLabel)),
 		widget.NewSeparator(),
@@ -206,9 +209,7 @@ func (v *view) makeUI(p *presenter) {
 
 	v.dropScreen = container.NewCenter(
 		widget.NewButtonWithIcon("Drag and drop video file or click to browse...", theme.FolderOpenIcon(), func() {
-			selectInput()
-			v.inputLabel.SetText("../" + droppedFile.Name())
-			v.outputLabel.SetText("../" + droppedFile.Name())
+			p.onInputClicked()
 			v.w.SetContent(v.tabs)
 		}),
 	)
@@ -246,8 +247,8 @@ func main() {
 	var inputBtn = container.NewHBox(widget.NewButtonWithIcon("Selected File: ", theme.FolderIcon(),
 		func() {
 			selectInput()
-			inputLabel.SetText("../" + droppedFile.Name())
-			outputLabel.SetText("../" + droppedFile.Name())
+			inputLabel.SetText("../" + inputFile.Name())
+			outputLabel.SetText("../" + inputFile.Name())
 		}),
 		inputLabel,
 	)
@@ -429,8 +430,8 @@ func main() {
 	var vSelectionCon = container.NewCenter(
 		widget.NewButtonWithIcon("Drag and drop video file or click to browse...", theme.FolderOpenIcon(), func() {
 			selectInput()
-			inputLabel.SetText("../" + droppedFile.Name())
-			outputLabel.SetText("../" + droppedFile.Name())
+			inputLabel.SetText("../" + inputFile.Name())
+			outputLabel.SetText("../" + inputFile.Name())
 			w.SetContent(tabs)
 		}),
 	)
@@ -440,10 +441,10 @@ func main() {
 			return
 		}
 		dropped = true
-		droppedFile = uris[0]
+		inputFile = uris[0]
 
-		inputLabel.SetText("../" + droppedFile.Name())
-		outputLabel.SetText("../" + droppedFile.Name())
+		inputLabel.SetText("../" + inputFile.Name())
+		outputLabel.SetText("../" + inputFile.Name())
 		w.SetContent(tabs)
 	})
 
