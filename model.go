@@ -222,8 +222,12 @@ func (m *model) selectInput() {
 	if err != nil {
 		fmt.Println(err)
 	}
-	m.inputFile = reader.URI()
-	m.outputFile = reader.URI()
+	m.setInputFile(reader.URI())
+	m.setOutputFile(reader.URI())
+}
+
+func (m *model) setInputFile(f fyne.URI) {
+	m.inputFile = f
 }
 
 func (m *model) selectOutput() {
@@ -237,8 +241,11 @@ func (m *model) selectOutput() {
 	if err != nil {
 		fmt.Println(err)
 	}
-	m.outputFile = reader.URI()
-	fmt.Println(m.outputFile.Path())
+	m.setOutputFile(reader.URI())
+}
+
+func (m *model) setOutputFile(f fyne.URI) {
+	m.outputFile = f
 }
 
 func ticksToSeconds(t int) float32 {

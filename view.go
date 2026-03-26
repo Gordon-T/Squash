@@ -255,17 +255,12 @@ func (v *view) makeUI(p *presenter) {
 	)
 	v.tabs.SetTabLocation(container.TabLocationTop)
 
-	// TODO: this shit
-	/* 	v.w.SetOnDropped(func(pos fyne.Position, uris []fyne.URI) {
-		if encoding {
-			return
-		}
-		inputFile = uris[0]
+	v.w.SetOnDropped(func(pos fyne.Position, uris []fyne.URI) {
 
-		inputLabel.SetText("../" + inputFile.Name())
-		outputLabel.SetText("../" + inputFile.Name())
-		w.SetContent(tabs)
-	}) */
+		p.onDroppedFile(uris[0])
+
+		v.w.SetContent(v.tabs)
+	})
 }
 
 /* func main() {

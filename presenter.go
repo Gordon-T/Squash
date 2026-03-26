@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fyne.io/fyne/v2"
 	"github.com/skratchdot/open-golang/open"
 )
 
@@ -31,6 +32,16 @@ func (p *presenter) setPassCountLabel(s string) {
 
 func (p *presenter) onInputClicked() {
 	p.m.selectInput()
+	p.v.inputLabel.SetText("../" + p.m.inputFile.Name())
+	p.v.outputLabel.SetText("../" + p.m.inputFile.Name())
+}
+
+func (p *presenter) onDroppedFile(f fyne.URI) {
+	if p.m.encoding {
+		return
+	}
+	p.m.setInputFile(f)
+	p.m.setOutputFile(f)
 	p.v.inputLabel.SetText("../" + p.m.inputFile.Name())
 	p.v.outputLabel.SetText("../" + p.m.inputFile.Name())
 }
