@@ -53,6 +53,7 @@ func (p *presenter) onOutputClicked() {
 
 func (p *presenter) onCancelClicked() {
 	p.m.cancel()
+	p.m.encoding = false
 	p.clearProgress()
 }
 
