@@ -283,11 +283,10 @@ func (m *model) compress() {
 	err = json.Unmarshal(meta, &metadata)
 	fmt.Printf("Metadata: %v", metadata)
 
+	// TODO: Probably should make this mess more readable
 	var fileNameMinusExt = m.inputFile.Path()[len(m.inputFile.Path())-len(m.inputFile.Name()) : len(m.inputFile.Path())-len(m.inputFile.Extension())]
 	var fileDirectory = m.inputFile.Path()[:len(m.inputFile.Path())-len(m.inputFile.Name())]
 	fmt.Println(fileDirectory)
-
-	// Determine video stream bitrate
 
 	// 1. Get duration
 	seconds := ticksToSeconds(metadata.TitleList[0].Duration.Ticks)

@@ -5,6 +5,7 @@ func main() {
 	var view = viewInit()
 	var presenter = presenterInit(view, model)
 
+	presenter.checkHwCodecs()
 	presenter.v.makeUI(presenter)
 	presenter.v.w.SetContent(presenter.v.dropScreen)
 	presenter.v.w.ShowAndRun()

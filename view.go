@@ -111,8 +111,8 @@ func viewInit() *view {
 	return v
 }
 
-func (p *presenter) getHwStrings() {
-	p.v.hwStrings = p.getHwSupport()
+func (v *view) setHwCodecs(codecs []string) {
+	v.hwStrings = codecs
 }
 
 func (v *view) setCodecStack(i int) {
