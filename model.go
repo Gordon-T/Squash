@@ -2,8 +2,15 @@ package main
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"runtime"
 	"strconv"
 	"sync"
 
@@ -26,6 +33,7 @@ type model struct {
 	hwSupport          map[string]bool
 	cancel             context.CancelFunc
 	progressInfomation *hbProgress
+	systemOS           string
 }
 
 type hbProgress struct {
@@ -277,6 +285,79 @@ func (m *model) getCodec() string {
 	} else {
 		return hardwareCodecs[m.codec]
 	}
+}
+
+func (m *model) detectOS() {
+	m.systemOS = runtime.GOOS
+}
+
+func (m *model) setupHandBrake() error {
+	var downloadError error
+
+	switch m.systemOS { // Linux installs via flatpak
+	case "windows":
+		downloadError = downloadHttpFile("HandBrakeCLI-1.11.1-win-x86_64.zip", "https://github.com/HandBrake/HandBrake/releases/download/1.11.1/HandBrakeCLI-1.11.1-win-x86_64.zip")
+		if downloadError != nil {
+			return downloadError
+		}
+		archiveFile, err := os.ReadFile("HandBrakeCLI-1.11.1-win-x86_64.zip")
+		if err != nil {
+			return err
+		}
+		checksum := sha256.Sum256(archiveFile)
+
+		if hex.EncodeToString(checksum[:]) != "83f7600fb14375d1a6cb96c37d9ee20a2832afe4ce1d5453a490e08ff5859863" {
+			return errors.New("HandBrakeCLI-1.11.1-win-x86_64.zip hash mismatch\n")
+		}
+	case "darwin":
+		downloadError = downloadHttpFile("HandBrakeCLI-1.11.1.dmg", "https://github.com/HandBrake/HandBrake/releases/download/1.11.1/HandBrakeCLI-1.11.1.dmg")
+		if downloadError != nil {
+			return downloadError
+		}
+		archiveFile, err := os.ReadFile("HandBrakeCLI-1.11.1.dmg")
+		if err != nil {
+			return err
+		}
+		checksum := sha256.Sum256(archiveFile)
+
+		if hex.EncodeToString(checksum[:]) != "1fb6a6ddb386c022b42c440a7b841ea678f0997f3a64211c92bfc3cd78b4fbab" {
+			return errors.New("HandBrakeCLI-1.11.1.dmg hash mismatch\n")
+		}
+	default:
+		return errors.New("Unsupported OS for downloading")
+	}
+
+	return nil
+}
+
+// TODO: Figure out better overall structure for returning and printing errors
+func downloadHttpFile(filename string, url string) (err error) {
+	out, err := os.Create(filename)
+	if err != nil {
+		fmt.Println("Error creating download file")
+		return err
+	}
+	defer out.Close()
+
+	response, err := http.Get(url)
+	if err != nil {
+		fmt.Println("Failed to download file")
+		return err
+	}
+	defer response.Body.Close()
+
+	if response.StatusCode != http.StatusOK {
+		fmt.Println("Server responded with non-200 http code")
+		return err
+	}
+
+	_, err = io.Copy(out, response.Body)
+	if err != nil {
+		fmt.Println("Failed to write download bytes to output file")
+		return err
+	}
+
+	return err
 }
 
 func (m *model) compress() {
