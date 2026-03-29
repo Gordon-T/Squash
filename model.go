@@ -1,6 +1,7 @@
 package main
 
 import (
+	"archive/zip"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -220,7 +221,7 @@ func (m *model) getCancel() context.CancelFunc {
 
 // Sets the selected video file
 func (m *model) selectInput() {
-	filename, err := d.File().Filter("Video File", "mp4", "mkv", "webm", "avi", "mov", "wmv").Title("Select a File").Load()
+	filename, err := d.File().Filter("Video File", "mp4", "m4v", "mkv", "webm", "avi", "mov", "wmv", "flv").Title("Select a File").Load()
 	if err != nil {
 		fmt.Println(err)
 	}
@@ -307,8 +308,17 @@ func (m *model) setupHandBrake() error {
 		checksum := sha256.Sum256(archiveFile)
 
 		if hex.EncodeToString(checksum[:]) != "83f7600fb14375d1a6cb96c37d9ee20a2832afe4ce1d5453a490e08ff5859863" {
-			return errors.New("HandBrakeCLI-1.11.1-win-x86_64.zip hash mismatch\n")
+			return errors.New("HandBrakeCLI-1.11.1-win-x86_64.zip hash mismatch\nExpected: 83f7600fb14375d1a6cb96c37d9ee20a2832afe4ce1d5453a490e08ff5859863\nGot: " + hex.EncodeToString(checksum[:]))
 		}
+
+		reader, err := zip.OpenReader("HandBrakeCLI-1.11.1-win-x86_64.zip")
+		if err != nil {
+			return err
+		}
+		defer reader.Close()
+
+		// TODO: unzip and cleanup
+
 	case "darwin":
 		downloadError = downloadHttpFile("HandBrakeCLI-1.11.1.dmg", "https://github.com/HandBrake/HandBrake/releases/download/1.11.1/HandBrakeCLI-1.11.1.dmg")
 		if downloadError != nil {
@@ -409,12 +419,13 @@ func (m *model) compress() {
 	}
 
 	// 4. Check if audio can be remuxed vs reencoded
-	if metadata.TitleList[0].AudioList[0].BitRate > 160000 { // audio needs to be re-encoded
+	if metadata.TitleList[0].AudioList[0].BitRate > 160000 || metadata.TitleList[0].AudioList[0].BitRate == 1 { // audio needs to be re-encoded
 		hbArgs["aencoder"] = "opus"
 		hbArgs["ab"] = "128"
 		hbArgs["arate"] = "auto"
 	} else { // audio can be remuxed
-		hbArgs["aencoder"] = "copy"
+		hbArgs["aencoder"] = "copy:opus"
+		hbArgs["arate"] = "auto"
 	}
 
 	// 5. Apply resolution
