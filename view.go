@@ -230,7 +230,7 @@ func (v *view) makeUI(p *presenter) {
 	v.home = container.New(layout.NewVBoxLayout(),
 		container.NewVBox(container.NewHBox(v.inputButton, v.inputLabel), container.NewHBox(v.outputButton, v.outputLabel)),
 		widget.NewSeparator(),
-		container.NewCenter(widget.NewRichTextFromMarkdown("**Video Encoder Hardware**")),
+		container.NewCenter(widget.NewRichTextFromMarkdown("**Video Encoder Type**")),
 		v.encoderTypeRadio,
 		container.NewCenter(widget.NewRichTextFromMarkdown("**Video Codec**")),
 		v.codecStack,

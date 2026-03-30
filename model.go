@@ -135,10 +135,10 @@ func (m *model) checkHardware() []string {
 
 	var s []string
 	if hw["nvenc"] {
-		s = append(s, "Nvidia NVENC x264", "Nvidia NVENC x265")
+		s = append(s, "Nvidia NVENC H.264", "Nvidia NVENC H.265")
 	}
 	if hw["vce"] || hw["vcn"] { // HandBrakeCLI supports only shows "vce" codecs if its actually vcn that is supported
-		s = append(s, "AMD VCN x264", "AMD VCN x265")
+		s = append(s, "AMD VCN H.264", "AMD VCN H.265")
 	}
 	if len(s) == 0 {
 		s = append(s, "No Video Encoder Hardware Detected")
@@ -161,13 +161,13 @@ func (m *model) updateSoftwareEncoderType(s string) {
 
 func (m *model) updateHardwareEncoderType(s string) {
 	switch s {
-	case "Nvidia NVENC x264":
+	case "Nvidia NVENC H.264":
 		m.codec = 0
-	case "Nvidia NVENC x265":
+	case "Nvidia NVENC H.265":
 		m.codec = 1
-	case "AMD VCN x264":
+	case "AMD VCN H.264":
 		m.codec = 2
-	case "AMD VCN x265":
+	case "AMD VCN H.265":
 		m.codec = 3
 	case "No Video Encoder Hardware Detected":
 		m.codec = -1
