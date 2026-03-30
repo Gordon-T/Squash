@@ -135,10 +135,13 @@ func (m *model) checkHardware() []string {
 
 	var s []string
 	if hw["nvenc"] {
-		s = append(s, "NVENC x264", "NVENC x265")
+		s = append(s, "Nvidia NVENC x264", "Nvidia NVENC x265")
 	}
-	if hw["vce"] {
-		s = append(s, "VCE x264", "VCE x265")
+	if hw["vce"] || hw["vcn"] { // HandBrakeCLI supports only shows "vce" codecs if its actually vcn that is supported
+		s = append(s, "AMD VCN x264", "AMD VCN x265")
+	}
+	if len(s) == 0 {
+		s = append(s, "No Video Encoder Hardware Detected")
 	}
 	// TODO: check qsv codecs
 
@@ -158,14 +161,16 @@ func (m *model) updateSoftwareEncoderType(s string) {
 
 func (m *model) updateHardwareEncoderType(s string) {
 	switch s {
-	case "NVENC x264":
+	case "Nvidia NVENC x264":
 		m.codec = 0
-	case "NVENC x265":
+	case "Nvidia NVENC x265":
 		m.codec = 1
-	case "VCE x264":
+	case "AMD VCN x264":
 		m.codec = 2
-	case "VCE x265":
+	case "AMD VCN x265":
 		m.codec = 3
+	case "No Video Encoder Hardware Detected":
+		m.codec = -1
 	}
 }
 
@@ -370,12 +375,13 @@ func downloadHttpFile(filename string, url string) (err error) {
 	return err
 }
 
-func (m *model) compress() {
+func (m *model) compress() error {
 	m.encoding = true
 	fmt.Println("Starting compress process")
 	meta, err := handbrake.ScanMetadata(m.inputFile.Path(), "HandBrakeCLI", true)
 	if err != nil {
 		fmt.Println(err)
+		return err
 	}
 	var metadata = videoMetadata{}
 	err = json.Unmarshal(meta, &metadata)
@@ -405,17 +411,35 @@ func (m *model) compress() {
 	fmt.Printf("Video Bitrate: %f\n", videoBitrate)
 	var properVB = strconv.FormatFloat(float64(videoBitrate), 'f', -1, 32)
 
+	// 4. Setup video codec specific args
 	var hbArgs = handbrake.HbArgs{
 		"json":            "",
 		"optimize":        "",
 		"encoder":         m.getCodec(),
-		"encoder-preset":  "7",
 		"encoder-level":   "auto",
 		"encoder-profile": "auto",
 		"vb":              properVB,
 		"crop-mode":       "none",
 		"multi-pass":      "",
 		"turbo":           "",
+	}
+	switch m.getCodec() {
+	case "x264":
+		hbArgs["encoder-preset"] = "slow"
+	case "x265":
+		hbArgs["encoder-preset"] = "medium"
+	case "svt_av1":
+		hbArgs["encoder-preset"] = "7"
+	case "nvenc_h264":
+		hbArgs["encoder-preset"] = "slowest"
+	case "nvenc_h265":
+		hbArgs["encoder-preset"] = "slowest"
+	case "vce_h264":
+		hbArgs["encoder-preset"] = "quality"
+	case "vce_h265":
+		hbArgs["encoder-preset"] = "quality"
+	case "No Video Encoder Hardware Detected":
+		return errors.New("No Hardware Video Encoder")
 	}
 
 	// 4. Check if audio can be remuxed vs reencoded
@@ -461,9 +485,9 @@ func (m *model) compress() {
 	m.encoding = false
 	if err != nil {
 		fmt.Println(err)
-		return
+		return err
 	} else {
 		fmt.Println("job done")
-		return
+		return err
 	}
 }
