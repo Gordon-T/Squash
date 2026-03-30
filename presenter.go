@@ -87,6 +87,10 @@ func (p *presenter) checkHwCodecs() {
 	p.v.setHwCodecs(codecs)
 }
 
+func (p *presenter) onDownloadClicked() {
+	p.m.setupHandBrake()
+}
+
 func (p *presenter) readProgress() *hbProgress {
 	return p.m.readProgress()
 }
@@ -95,7 +99,7 @@ func (p *presenter) onSoftwareRadioClicked(s string) {
 	p.m.updateSoftwareEncoderType(s)
 }
 
-func (p *presenter) onHardwareRadioClicked(s string) {
+func (p *presenter) onHardwareSelectClicked(s string) {
 	p.m.updateHardwareEncoderType(s)
 }
 

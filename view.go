@@ -24,7 +24,7 @@ type view struct {
 	codecStack          *fyne.Container
 	softwareCodecRadio  *widget.RadioGroup
 	hwStrings           []string
-	hardwareCodecRadio  *widget.RadioGroup
+	hardwareCodecSelect *widget.Select
 	fpsSelection        *widget.Select
 	resolutionSelection *widget.Select
 	filesizeEntry       *widget.Entry
@@ -38,6 +38,7 @@ type view struct {
 	progressBar         *widget.ProgressBar
 	tabs                *container.AppTabs
 	home                *fyne.Container
+	setup               *fyne.Container
 	dropScreen          *fyne.Container
 	a                   fyne.App
 	w                   fyne.Window
@@ -107,7 +108,7 @@ func viewInit() *view {
 	v.a = app.New()
 	v.w = v.a.NewWindow("CompressCord")
 	v.w.SetFixedSize(true)
-	v.w.Resize(fyne.NewSize(500, 525))
+	v.w.Resize(fyne.NewSize(465, 525))
 	return v
 }
 
@@ -120,7 +121,7 @@ func (v *view) setCodecStack(i int) {
 	case 0:
 		v.codecStack.Objects = []fyne.CanvasObject{v.softwareCodecRadio}
 	case 1:
-		v.codecStack.Objects = []fyne.CanvasObject{v.hardwareCodecRadio}
+		v.codecStack.Objects = []fyne.CanvasObject{v.hardwareCodecSelect}
 	}
 	v.codecStack.Refresh()
 }
@@ -164,13 +165,11 @@ func (v *view) makeUI(p *presenter) {
 	v.softwareCodecRadio.Required = true
 	v.softwareCodecRadio.Selected = "x264/AVC"
 
-	v.hardwareCodecRadio = widget.NewRadioGroup(v.hwStrings,
+	v.hardwareCodecSelect = widget.NewSelect(v.hwStrings,
 		func(s string) {
-			p.onHardwareRadioClicked(s)
+			p.onHardwareSelectClicked(s)
 		})
-	v.hardwareCodecRadio.Horizontal = true
-	v.hardwareCodecRadio.Required = true
-	v.hardwareCodecRadio.Selected = "NVENC x264"
+	v.hardwareCodecSelect.SetSelected(v.hwStrings[0])
 
 	v.codecStack = container.NewStack()
 	v.codecStack.Objects = []fyne.CanvasObject{v.softwareCodecRadio}
@@ -247,6 +246,16 @@ func (v *view) makeUI(p *presenter) {
 			p.onInputClicked()
 			v.w.SetContent(v.tabs)
 		}),
+	)
+
+	var downloadButton = widget.NewButton("Download",
+		func() {
+			p.onDownloadClicked()
+		})
+
+	v.setup = container.NewVBox(
+		widget.NewRichTextFromMarkdown("**Setup**"),
+		downloadButton,
 	)
 
 	v.tabs = container.NewAppTabs(
