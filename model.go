@@ -187,9 +187,9 @@ func (m *model) updateResolution(s string) {
 	case "480p":
 		m.resolution = 1
 	case "720p":
-		m.resolution = 3
+		m.resolution = 2
 	case "1080p":
-		m.resolution = 4
+		m.resolution = 3
 	case "1440p":
 		m.resolution = 4
 	case "2160p":
