@@ -13,14 +13,14 @@ import (
 )
 
 type presenter struct {
-	v view
-	m model
+	v *view
+	m *model
 }
 
 func presenterInit(v *view, m *model) *presenter {
 	p := &presenter{}
-	p.m = *m
-	p.v = *v
+	p.m = m
+	p.v = v
 
 	return p
 }
@@ -164,7 +164,7 @@ func (p *presenter) onRunClicked(s string) {
 	p.m.updateFilesize(s)
 	var ctx context.Context
 	ctx, p.m.cancel = context.WithCancel(context.Background())
-	go p.m.compress(ctx, p.m.cancel)
+	go p.m.compress(ctx)
 	go p.handleProgressDialog(p.m.getState)
 }
 
