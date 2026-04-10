@@ -91,6 +91,10 @@ func (v *view) resetProgress() {
 	v.progressBar.SetValue(0)
 }
 
+func (v *view) showSetup() {
+	v.w.SetContent(v.setup)
+}
+
 func (v *view) makeUI(p *presenter) {
 
 	v.inputLabel = widget.NewLabel("")
@@ -209,14 +213,18 @@ func (v *view) makeUI(p *presenter) {
 		}),
 	)
 
-	var downloadButton = widget.NewButton("Download",
-		func() {
-			p.onDownloadClicked()
-		})
-
+	var setupText = widget.NewLabel("Squash has detected that HandBrakeCLI isn't installed either on your system or installed portably.\n\nHandBrakeCLI is required for Squash to function.\n\nWould you like for Squash to download and setup a portable copy of HandBrakeCLI from Github automatically?")
+	setupText.Wrapping = fyne.TextWrapWord
 	v.setup = container.NewVBox(
-		widget.NewRichTextFromMarkdown("**Setup**"),
-		downloadButton,
+		container.NewCenter(widget.NewRichTextFromMarkdown("**Setup**")),
+		setupText,
+		widget.NewButton("Yes",
+			func() {
+				p.onDownloadClicked()
+			}),
+		widget.NewButton("No", func() {
+			os.Exit(0)
+		}),
 	)
 
 	v.tabs = container.NewAppTabs(

@@ -23,6 +23,7 @@ type programState int32
 
 type model struct {
 	currentState       atomic.Int32
+	hbPath             string
 	hardwareType       int
 	inputFile          *fileURI
 	outputFile         *fileURI
@@ -43,6 +44,7 @@ const (
 	finished
 	cancelled
 	encodeError
+	setup
 )
 
 func (m *model) setState(newState programState) {
@@ -167,7 +169,7 @@ func modelInit() *model {
 }
 
 func (m *model) checkHardware() []string {
-	hw, err := handbrake.HardwareCheck("HandBrakeCLI", true) // map[nvenc:true qsv:false vce:false vcn:false]
+	hw, err := handbrake.HardwareCheck(m.hbPath, true) // map[nvenc:true qsv:false vce:false vcn:false]
 	if err != nil {
 		fmt.Println(err)
 	}
@@ -385,7 +387,7 @@ func downloadHttpFile(filename string, url string) (err error) {
 func (m *model) compress(ctx context.Context) error {
 	fmt.Println("Starting compress process")
 	m.setState(scanning)
-	meta, err := handbrake.ScanMetadata(m.inputFile.Path(), "HandBrakeCLI", true)
+	meta, err := handbrake.ScanMetadata(m.inputFile.Path(), m.hbPath, true)
 	m.setState(encoding)
 	if err != nil {
 		fmt.Println(err)
@@ -487,7 +489,7 @@ func (m *model) compress(ctx context.Context) error {
 	var tempOutputFile = fileDirectory + fileNameMinusExt + "_" + outputCodecName + ".mp4" //m.inputFile.Extension() //TODO: Replace with selected output location
 
 	// 8. Run job
-	var j = handbrake.CreateJob(m.inputFile.Path(), tempOutputFile, "HandBrakeCLI", hbArgs)
+	var j = handbrake.CreateJob(m.inputFile.Path(), tempOutputFile, m.hbPath, hbArgs)
 	fmt.Printf("%s\n", hbArgs)
 	fmt.Println("OutputFile: " + tempOutputFile)
 

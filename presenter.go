@@ -4,7 +4,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os/exec"
 	"strconv"
+	"syscall"
 	"time"
 
 	"fyne.io/fyne/v2"
@@ -197,6 +199,27 @@ func (p *presenter) onEncoderTypeRadioClicked(s string) {
 func (p *presenter) checkHwCodecs() {
 	codecs := p.m.checkHardware()
 	p.v.setHwCodecs(codecs)
+}
+
+func (p *presenter) checkEnvironment() {
+
+	_, err := exec.LookPath("HandBrakeCLI")
+	if err != nil {
+		// Check portable installation
+		p.m.hbPath = "./HandBrakeCLI"
+		cmd := exec.Command("./HandBrakeCLI", "--version")
+		cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: false}
+		err = cmd.Run()
+		if err != nil {
+			fmt.Println(err)
+			// Need to download
+			p.m.setState(setup)
+			p.v.showSetup()
+		}
+	} else {
+		fmt.Println("HandBrakeCLI detected")
+		p.m.hbPath = "HandBrakeCLI"
+	}
 }
 
 func (p *presenter) onDownloadClicked() {
