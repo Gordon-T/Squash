@@ -1,8 +1,12 @@
 package main
 
 import (
+	"fmt"
+
 	"fyne.io/fyne/v2"
+	"fyne.io/fyne/v2/storage"
 	"github.com/skratchdot/open-golang/open"
+	d "github.com/sqweek/dialog"
 )
 
 type presenter struct {
@@ -31,23 +35,58 @@ func (p *presenter) setPassCountLabel(s string) {
 }
 
 func (p *presenter) onInputClicked() {
-	p.m.selectInput()
+	filename, err := d.File().Filter("Video File", "mp4", "m4v", "mkv", "webm", "avi", "mov", "wmv", "flv").Title("Select a File").Load()
+	if err != nil {
+		fmt.Println(err)
+	}
+	fmt.Println("Selected file:", filename)
+	filePath := storage.NewFileURI(filename)
+	reader, err := storage.Reader(filePath)
+	if err != nil {
+		fmt.Println(err)
+	}
+	p.m.setInputFile(URIConvert(reader.URI()))
+	p.m.setOutputFile(URIConvert(reader.URI()))
+
 	p.v.inputLabel.SetText("../" + p.m.inputFile.Name())
 	p.v.outputLabel.SetText("../" + p.m.inputFile.Name())
+}
+
+func URIConvert(f fyne.URI) *fileURI {
+	var newURI = new(fileURI)
+	newURI.filePath = f.Path()
+	newURI.fileName = f.Name()
+	newURI.fileExtension = f.Extension()
+
+	return newURI
 }
 
 func (p *presenter) onDroppedFile(f fyne.URI) {
 	if p.m.encoding {
 		return
 	}
-	p.m.setInputFile(f)
-	p.m.setOutputFile(f)
+
+	var inputURI = URIConvert(f)
+	var outputURI = URIConvert(f)
+
+	p.m.setInputFile(inputURI)
+	p.m.setOutputFile(outputURI)
 	p.v.inputLabel.SetText("../" + p.m.inputFile.Name())
 	p.v.outputLabel.SetText("../" + p.m.inputFile.Name())
 }
 
 func (p *presenter) onOutputClicked() {
-	p.m.selectOutput()
+	filename, err := d.File().Title("Output File Location").Save()
+	if err != nil {
+		fmt.Println(err)
+	}
+	fmt.Println("Selected file:", filename)
+	filePath := storage.NewFileURI(filename)
+	reader, err := storage.Reader(filePath)
+	if err != nil {
+		fmt.Println(err)
+	}
+	p.m.setOutputFile(URIConvert(reader.URI()))
 	p.v.outputLabel.SetText("../" + p.m.outputFile.Name())
 }
 
@@ -64,6 +103,7 @@ func (p *presenter) clearProgress() {
 
 func (p *presenter) onRunClicked(s string) {
 	p.clearProgress()
+	// TODO: Should probably validate target size input and if no gpu hardware was selected for codec
 	p.m.encoding = true
 	p.m.updateFilesize(s)
 	go p.m.compress()

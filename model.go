@@ -15,16 +15,13 @@ import (
 	"strconv"
 	"sync"
 
-	"fyne.io/fyne/v2"
-	"fyne.io/fyne/v2/storage"
 	"github.com/Gordon-T/handbrake-go"
-	d "github.com/sqweek/dialog"
 )
 
 type model struct {
 	hardwareType       int
-	inputFile          fyne.URI
-	outputFile         fyne.URI
+	inputFile          *fileURI
+	outputFile         *fileURI
 	dropped            bool
 	codec              int
 	fps                int
@@ -56,6 +53,24 @@ type hbProgress struct {
 	mu sync.Mutex
 }
 
+type fileURI struct {
+	filePath      string
+	fileName      string
+	fileExtension string
+}
+
+func (f *fileURI) Path() string {
+	return f.filePath
+}
+
+func (f *fileURI) Name() string {
+	return f.fileName
+}
+
+func (f *fileURI) Extension() string {
+	return f.fileExtension
+}
+
 var softwareCodecs = map[int]string{
 	0: "x264",
 	1: "x265",
@@ -67,6 +82,9 @@ var hardwareCodecs = map[int]string{
 	1: "nvenc_h265",
 	2: "vce_h264",
 	3: "vce_h265",
+	// TODO: check if qsv is even supported in CLI. Docs and -help don't list it as available but hardware check and --encoder-preset-list qsv_h264 does
+	4: "qsv_h264",
+	5: "qsv_h265",
 }
 
 type resolutionPreset struct {
@@ -123,6 +141,8 @@ type videoMetadata struct {
 func modelInit() *model {
 	m := &model{}
 	m.progressInfomation = new(hbProgress)
+	m.inputFile = new(fileURI)
+	m.outputFile = new(fileURI)
 	return m
 }
 
@@ -224,41 +244,11 @@ func (m *model) getCancel() context.CancelFunc {
 	return m.cancel
 }
 
-// Sets the selected video file
-func (m *model) selectInput() {
-	filename, err := d.File().Filter("Video File", "mp4", "m4v", "mkv", "webm", "avi", "mov", "wmv", "flv").Title("Select a File").Load()
-	if err != nil {
-		fmt.Println(err)
-	}
-	fmt.Println("Selected file:", filename)
-	filePath := storage.NewFileURI(filename)
-	reader, err := storage.Reader(filePath)
-	if err != nil {
-		fmt.Println(err)
-	}
-	m.setInputFile(reader.URI())
-	m.setOutputFile(reader.URI())
-}
-
-func (m *model) setInputFile(f fyne.URI) {
+func (m *model) setInputFile(f *fileURI) {
 	m.inputFile = f
 }
 
-func (m *model) selectOutput() {
-	filename, err := d.File().Title("Output File Location").Save()
-	if err != nil {
-		fmt.Println(err)
-	}
-	fmt.Println("Selected file:", filename)
-	filePath := storage.NewFileURI(filename)
-	reader, err := storage.Reader(filePath)
-	if err != nil {
-		fmt.Println(err)
-	}
-	m.setOutputFile(reader.URI())
-}
-
-func (m *model) setOutputFile(f fyne.URI) {
+func (m *model) setOutputFile(f *fileURI) {
 	m.outputFile = f
 }
 
@@ -438,11 +428,15 @@ func (m *model) compress() error {
 		hbArgs["encoder-preset"] = "quality"
 	case "vce_h265":
 		hbArgs["encoder-preset"] = "quality"
+	case "qsv_h264":
+		hbArgs["encoder-preset"] = "quality"
+	case "qsv_h265":
+		hbArgs["encoder-preset"] = "quality"
 	case "No Video Encoder Hardware Detected":
 		return errors.New("No Hardware Video Encoder")
 	}
 
-	// 4. Check if audio can be remuxed vs reencoded
+	// 5. Check if audio can be remuxed vs reencoded
 	if metadata.TitleList[0].AudioList[0].BitRate > 160000 || metadata.TitleList[0].AudioList[0].BitRate == 1 { // audio needs to be re-encoded
 		hbArgs["aencoder"] = "opus"
 		hbArgs["ab"] = "128"
@@ -452,7 +446,7 @@ func (m *model) compress() error {
 		hbArgs["arate"] = "auto"
 	}
 
-	// 5. Apply resolution
+	// 6. Apply resolution
 	if m.resolution != 0 {
 		hbArgs["width"] = rMap[m.resolution].width
 		hbArgs["height"] = rMap[m.resolution].height
@@ -460,12 +454,12 @@ func (m *model) compress() error {
 		fmt.Println("Height: " + rMap[m.resolution].height)
 	}
 
-	// 6. Apply framerate
+	// 7. Apply framerate
 	if m.fps != 0 {
 		hbArgs["rate"] = fMap[m.fps]
 	}
 
-	// 7. Determine output directory and name
+	// 8. Determine output directory and name
 	var outputCodecName string
 	if m.hardwareType == 0 {
 		outputCodecName = softwareCodecs[m.codec]
