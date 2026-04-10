@@ -175,10 +175,10 @@ func (m *model) checkHardware() []string {
 
 	var s []string
 	if hw["nvenc"] {
-		//s = append(s, "Nvidia NVENC H.264", "Nvidia NVENC H.265")
+		s = append(s, "Nvidia NVENC H.264", "Nvidia NVENC H.265")
 	}
 	if hw["vce"] || hw["vcn"] { // HandBrakeCLI supports only shows "vce" codecs if its actually vcn that is supported
-		//s = append(s, "AMD VCN H.264", "AMD VCN H.265")
+		s = append(s, "AMD VCN H.264", "AMD VCN H.265")
 	}
 	if len(s) == 0 {
 		s = append(s, "No Video Encoder Hardware Detected")
@@ -246,14 +246,15 @@ func (m *model) updateEncoderType(i int) {
 	m.hardwareType = i
 }
 
-func (m *model) updateFilesize(s string) {
+func (m *model) updateFilesize(s string) error {
 	var mb float64
 	var err error
 	mb, err = strconv.ParseFloat(s, 32)
 	if err != nil {
-		fmt.Println(err)
+		return err
 	}
 	m.filesize = mb
+	return err
 }
 
 func (m *model) getCancel() context.CancelFunc {

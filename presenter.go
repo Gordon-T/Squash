@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strconv"
 	"time"
@@ -164,12 +165,17 @@ func (p *presenter) onRunClicked(s string) {
 
 	if p.m.getCodec() == "No Video Encoder Hardware Detected" {
 		p.v.progressDialog.Dismiss() // TODO: probably should expose a func in the view for this
-		p.v.showErrorDialog("No Video Encoder Hardware Detected!\n\nPlease choose a software based video encoder instead.")
+		p.v.showErrorDialog(errors.New("No Video Encoder Hardware Detected!\n\nPlease choose a software based video encoder instead."))
 		return
 	}
 
 	p.m.setState(scanning)
-	p.m.updateFilesize(s)
+	err := p.m.updateFilesize(s)
+	if err != nil {
+		p.v.progressDialog.Dismiss() // TODO: probably should expose a func in the view for this
+		p.v.showErrorDialog(errors.New(`Specified target file size of "` + s + `"` + " is invalid.\nPlease type in a valid integer or decimal and try again."))
+		return
+	}
 	var ctx context.Context
 	ctx, p.m.cancel = context.WithCancel(context.Background())
 	go p.m.compress(ctx)

@@ -1,7 +1,6 @@
 package main
 
 import (
-	"errors"
 	"os"
 
 	"fyne.io/fyne/v2"
@@ -45,8 +44,7 @@ type view struct {
 	w                   fyne.Window
 }
 
-func (v *view) showErrorDialog(s string) {
-	err := errors.New(s)
+func (v *view) showErrorDialog(err error) {
 	dialog.ShowError(err, v.w)
 }
 
@@ -149,7 +147,7 @@ func (v *view) makeUI(p *presenter) {
 	v.filesizeEntry = widget.NewEntry()
 	v.filesizeEntry.ExtendBaseWidget(v.filesizeEntry)
 	v.filesizeEntry.Validator = validation.NewRegexp(`^\d+(\.\d+)?$`, "Must be a integer or decimal")
-	v.filesizeEntry.SetPlaceHolder("MB in number")
+	v.filesizeEntry.SetPlaceHolder(`Should be a integer or decimal. E.g. 10 or 10.0`)
 	v.filesizeEntry.SetText("10")
 
 	v.progressStatus = widget.NewLabel("Status: STARTING")
