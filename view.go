@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"os"
 
 	"fyne.io/fyne/v2"
@@ -14,6 +15,8 @@ import (
 )
 
 type view struct {
+	errorMsg string
+
 	inputLabel          *widget.Label
 	outputLabel         *widget.Label
 	inputButton         *widget.Button
@@ -40,6 +43,11 @@ type view struct {
 	dropScreen          *fyne.Container
 	a                   fyne.App
 	w                   fyne.Window
+}
+
+func (v *view) showErrorDialog(s string) {
+	err := errors.New(s)
+	dialog.ShowError(err, v.w)
 }
 
 func (v *view) updateInputLabel(s string) {

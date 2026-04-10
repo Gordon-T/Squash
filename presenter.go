@@ -95,7 +95,8 @@ func (p *presenter) onOutputClicked() {
 
 func (p *presenter) onCancelClicked() {
 	p.m.setState(cancelled)
-	p.m.cancel()
+	cancelFunc := p.m.getCancel()
+	cancelFunc()
 	p.clearProgress()
 	fyne.Do(func() {
 		p.v.progressDialog.Dismiss()
@@ -159,7 +160,14 @@ func (p *presenter) handleProgressDialog(checkFunc func() programState) {
 
 func (p *presenter) onRunClicked(s string) {
 	p.clearProgress()
-	// TODO: Should probably validate target size input and if no gpu hardware was selected for codec
+	// TODO: Should probably validate target size input
+
+	if p.m.getCodec() == "No Video Encoder Hardware Detected" {
+		p.v.progressDialog.Dismiss() // TODO: probably should expose a func in the view for this
+		p.v.showErrorDialog("No Video Encoder Hardware Detected!\n\nPlease choose a software based video encoder instead.")
+		return
+	}
+
 	p.m.setState(scanning)
 	p.m.updateFilesize(s)
 	var ctx context.Context
