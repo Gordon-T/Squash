@@ -380,7 +380,7 @@ func downloadHttpFile(filename string, url string) (err error) {
 	return err
 }
 
-func (m *model) compress(ctx context.Context, cancelFunc context.CancelFunc) error {
+func (m *model) compress(ctx context.Context) error {
 	fmt.Println("Starting compress process")
 	m.setState(scanning)
 	meta, err := handbrake.ScanMetadata(m.inputFile.Path(), "HandBrakeCLI", true)
