@@ -2,8 +2,6 @@ package main
 
 import (
 	"os"
-	"strconv"
-	"time"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/app"
@@ -54,52 +52,6 @@ func (v *view) updateOutputLabel(s string) {
 
 func (v *view) updatePassCountLabel(s string) {
 	v.passCountLabel.SetText(s)
-}
-
-func (p *presenter) handleProgressDialog(checkFunc func() bool) {
-	ticker := time.NewTicker(200 * time.Millisecond)
-	defer ticker.Stop()
-
-	for range ticker.C {
-		var progressData = p.readProgress()
-		var state = "STARTING"
-		var passCount = ""
-		var totalPasses = ""
-		var etaSeconds = "Calculating"
-		var progressPercent float64
-		if progressData != nil {
-			state = progressData.State
-			if state == "" {
-				state = "STARTING"
-			}
-			passCount = strconv.Itoa(progressData.Working.Pass)
-			totalPasses = strconv.Itoa(progressData.Working.PassCount)
-			etaSeconds = strconv.Itoa(progressData.Working.ETASeconds)
-			if etaSeconds == "0" && (state == "STARTING" || state == "SCANNING" || state == "WORKING") {
-				etaSeconds = "Calculating"
-			}
-			progressPercent = float64(progressData.Working.Progress)
-		}
-		fyne.Do(func() { // TODO: separate each line and clean up after done
-			p.v.progressStatus.SetText("Status: " + state)
-			p.v.passCountLabel.SetText("Pass: " + passCount + "/" + totalPasses)
-			p.v.etaCounterLabel.SetText("ETA: " + etaSeconds + " seconds")
-			p.v.progressBar.SetValue(float64(progressPercent))
-		})
-
-		if !checkFunc() {
-			fyne.Do(func() {
-				p.v.progressDialog.Hide()
-				p.v.doneDialog.Show()
-				fyne.CurrentApp().SendNotification(&fyne.Notification{
-					Title:   "CompressCord",
-					Content: "Encode done!",
-				})
-				p.clearProgress()
-			})
-			return
-		}
-	}
 }
 
 func viewInit() *view {
@@ -163,7 +115,7 @@ func (v *view) makeUI(p *presenter) {
 		})
 	v.softwareCodecRadio.Horizontal = true
 	v.softwareCodecRadio.Required = true
-	v.softwareCodecRadio.Selected = "x264/AVC"
+	v.softwareCodecRadio.SetSelected("x264/AVC")
 
 	v.hardwareCodecSelect = widget.NewSelect(v.hwStrings,
 		func(s string) {
@@ -196,7 +148,7 @@ func (v *view) makeUI(p *presenter) {
 	v.passCountLabel = widget.NewLabel("Pass: / ")
 	v.etaCounterLabel = widget.NewLabel("ETA: ")
 	v.progressBar = widget.NewProgressBar()
-	v.cancelButton = widget.NewButton("Cancel",
+	v.cancelButton = widget.NewButtonWithIcon("Cancel", theme.CancelIcon(),
 		func() {
 			p.onCancelClicked()
 		})
@@ -209,11 +161,14 @@ func (v *view) makeUI(p *presenter) {
 		v.cancelButton,
 	), v.w)
 
-	v.doneDialog = dialog.NewCustom("Encode Complete", "Close",
-		container.NewVBox(
-			widget.NewLabel(""),
-			widget.NewButton("Open Folder", func() {
+	v.doneDialog = dialog.NewCustomWithoutButtons("Encode Complete",
+		container.NewHBox(
+			widget.NewButtonWithIcon("Open Folder", theme.FolderOpenIcon(), func() {
 				p.onOpenFolderClicked()
+			}),
+			widget.NewButtonWithIcon("Close", theme.CancelIcon(), func() {
+				v.doneDialog.Dismiss()
+				p.m.setState(idle) // TODO: expose presenter function for this
 			}),
 		), v.w)
 

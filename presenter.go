@@ -1,7 +1,10 @@
 package main
 
 import (
+	"context"
 	"fmt"
+	"strconv"
+	"time"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/storage"
@@ -62,7 +65,7 @@ func URIConvert(f fyne.URI) *fileURI {
 }
 
 func (p *presenter) onDroppedFile(f fyne.URI) {
-	if p.m.encoding {
+	if p.m.getState() == encoding {
 		return
 	}
 
@@ -91,9 +94,12 @@ func (p *presenter) onOutputClicked() {
 }
 
 func (p *presenter) onCancelClicked() {
+	p.m.setState(cancelled)
 	p.m.cancel()
-	p.m.encoding = false
 	p.clearProgress()
+	fyne.Do(func() {
+		p.v.progressDialog.Dismiss()
+	})
 }
 
 func (p *presenter) clearProgress() {
@@ -101,13 +107,65 @@ func (p *presenter) clearProgress() {
 	p.v.resetProgress()
 }
 
+// TODO: Move widget updates back to view
+func (p *presenter) handleProgressDialog(checkFunc func() programState) {
+	ticker := time.NewTicker(200 * time.Millisecond)
+	defer ticker.Stop()
+
+	for range ticker.C {
+		if checkFunc() == cancelled {
+			return
+		}
+		var progressData = p.readProgress()
+		var state = "STARTING"
+		var passCount = ""
+		var totalPasses = ""
+		var etaSeconds = "Calculating"
+		var progressPercent float64
+		if progressData != nil {
+			state = progressData.State
+			if state == "" {
+				state = "STARTING"
+			}
+			passCount = strconv.Itoa(progressData.Working.Pass)
+			totalPasses = strconv.Itoa(progressData.Working.PassCount)
+			etaSeconds = strconv.Itoa(progressData.Working.ETASeconds)
+			if etaSeconds == "0" && (state == "STARTING" || state == "SCANNING" || state == "WORKING") {
+				etaSeconds = "Calculating"
+			}
+			progressPercent = float64(progressData.Working.Progress)
+		}
+		fyne.Do(func() {
+			p.v.progressStatus.SetText("Status: " + state)
+			p.v.passCountLabel.SetText("Pass: " + passCount + "/" + totalPasses)
+			p.v.etaCounterLabel.SetText("ETA: " + etaSeconds + " seconds")
+			p.v.progressBar.SetValue(float64(progressPercent))
+		})
+
+		if checkFunc() == finished {
+			fyne.Do(func() {
+				p.v.progressDialog.Hide()
+				p.v.doneDialog.Show()
+				fyne.CurrentApp().SendNotification(&fyne.Notification{
+					Title:   "CompressCord",
+					Content: "Encode done!",
+				})
+				p.clearProgress()
+			})
+			return
+		}
+	}
+}
+
 func (p *presenter) onRunClicked(s string) {
 	p.clearProgress()
 	// TODO: Should probably validate target size input and if no gpu hardware was selected for codec
-	p.m.encoding = true
+	p.m.setState(scanning)
 	p.m.updateFilesize(s)
-	go p.m.compress()
-	go p.handleProgressDialog(p.m.isEncoding)
+	var ctx context.Context
+	ctx, p.m.cancel = context.WithCancel(context.Background())
+	go p.m.compress(ctx, p.m.cancel)
+	go p.handleProgressDialog(p.m.getState)
 }
 
 func (p *presenter) onEncoderTypeRadioClicked(s string) {

@@ -14,24 +14,43 @@ import (
 	"runtime"
 	"strconv"
 	"sync"
+	"sync/atomic"
 
 	"github.com/Gordon-T/handbrake-go"
 )
 
+type programState int32
+
 type model struct {
+	currentState       atomic.Int32
 	hardwareType       int
 	inputFile          *fileURI
 	outputFile         *fileURI
-	dropped            bool
 	codec              int
 	fps                int
 	resolution         int
-	encoding           bool
 	filesize           float64
 	hwSupport          map[string]bool
 	cancel             context.CancelFunc
 	progressInfomation *hbProgress
 	systemOS           string
+}
+
+const (
+	idle programState = iota
+	scanning
+	encoding
+	finished
+	cancelled
+	encodeError
+)
+
+func (m *model) setState(newState programState) {
+	m.currentState.Store(int32(newState))
+}
+
+func (m *model) getState() programState {
+	return programState(m.currentState.Load())
 }
 
 type hbProgress struct {
@@ -236,10 +255,6 @@ func (m *model) updateFilesize(s string) {
 	m.filesize = mb
 }
 
-func (m *model) isEncoding() bool {
-	return m.encoding
-}
-
 func (m *model) getCancel() context.CancelFunc {
 	return m.cancel
 }
@@ -365,10 +380,11 @@ func downloadHttpFile(filename string, url string) (err error) {
 	return err
 }
 
-func (m *model) compress() error {
-	m.encoding = true
+func (m *model) compress(ctx context.Context, cancelFunc context.CancelFunc) error {
 	fmt.Println("Starting compress process")
+	m.setState(scanning)
 	meta, err := handbrake.ScanMetadata(m.inputFile.Path(), "HandBrakeCLI", true)
+	m.setState(encoding)
 	if err != nil {
 		fmt.Println(err)
 		return err
@@ -473,14 +489,13 @@ func (m *model) compress() error {
 	fmt.Printf("%s\n", hbArgs)
 	fmt.Println("OutputFile: " + tempOutputFile)
 
-	var ctx context.Context
-	ctx, m.cancel = context.WithCancel(context.Background())
 	err = handbrake.Run(j, true, m.getProgress, ctx)
-	m.encoding = false
 	if err != nil {
+		m.setState(encodeError)
 		fmt.Println(err)
 		return err
 	} else {
+		m.setState(finished)
 		fmt.Println("job done")
 		return err
 	}
