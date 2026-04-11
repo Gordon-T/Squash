@@ -34,6 +34,8 @@ type view struct {
 	cancelButton        *widget.Button
 	progressDialog      *dialog.CustomDialog
 	doneDialog          *dialog.CustomDialog
+	setupDialog         *dialog.CustomDialog
+	spinnerActivity     *widget.Activity
 	runButton           *widget.Button
 	progressBar         *widget.ProgressBar
 	tabs                *container.AppTabs
@@ -213,6 +215,15 @@ func (v *view) makeUI(p *presenter) {
 		}),
 	)
 
+	v.spinnerActivity = widget.NewActivity()
+
+	v.setupDialog = dialog.NewCustomWithoutButtons("Setting up HandBrakeCLI",
+		container.NewVBox(
+			v.spinnerActivity,
+		),
+		v.w,
+	)
+
 	var setupText = widget.NewLabel("Squash has detected that HandBrakeCLI isn't installed either on your system or installed portably.\n\nHandBrakeCLI is required for Squash to function.\n\nWould you like for Squash to download and setup a portable copy of HandBrakeCLI from Github automatically?")
 	setupText.Wrapping = fyne.TextWrapWord
 	v.setup = container.NewVBox(
@@ -220,7 +231,9 @@ func (v *view) makeUI(p *presenter) {
 		setupText,
 		widget.NewButton("Yes",
 			func() {
-				p.onDownloadClicked()
+				v.spinnerActivity.Start()
+				v.setupDialog.Show()
+				go p.onDownloadClicked()
 			}),
 		widget.NewButton("No", func() {
 			os.Exit(0)

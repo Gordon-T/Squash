@@ -208,11 +208,14 @@ func (p *presenter) checkEnvironment() {
 		// Check portable installation
 		p.m.hbPath = "./HandBrakeCLI"
 		cmd := exec.Command("./HandBrakeCLI", "--version")
-		cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: false}
+		cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
 		err = cmd.Run()
 		if err != nil {
 			fmt.Println(err)
-			// Need to download
+			p.m.detectOS()
+			if p.m.systemOS == "linux" {
+				// TODO: Show another prompt or something for directing to linux specific setup
+			}
 			p.m.setState(setup)
 			p.v.showSetup()
 		}
@@ -223,7 +226,15 @@ func (p *presenter) checkEnvironment() {
 }
 
 func (p *presenter) onDownloadClicked() {
+	// Display progress dialog
 	p.m.setupHandBrake()
+	p.m.checkHardware()
+	fyne.Do(func() {
+		p.v.spinnerActivity.Stop()
+		p.v.setupDialog.Dismiss()
+		p.v.w.SetContent(p.v.dropScreen)
+	})
+	p.m.setState(idle)
 }
 
 func (p *presenter) readProgress() *hbProgress {
