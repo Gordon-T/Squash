@@ -1,20 +1,13 @@
 package main
 
 import (
-	"archive/zip"
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
-	"net/http"
 	"os"
-	"path/filepath"
 	"runtime"
 	"strconv"
-	"strings"
 	"sync"
 	"sync/atomic"
 
@@ -273,8 +266,20 @@ func (m *model) setOutputFile(f *fileURI) {
 	m.outputFile = f
 }
 
-func ticksToSeconds(t int) float32 {
-	return float32(t / 90000)
+func (m *model) setHandBrakePath(s string) {
+	m.hbPath = s
+}
+
+func (m *model) getInputName() string {
+	return m.inputFile.Name()
+}
+
+func (m *model) getOutputName() string {
+	return m.outputFile.Name()
+}
+
+func (m *model) setCancelFunc(c context.CancelFunc) {
+	m.cancel = c
 }
 
 // Used to safely retrieve progress info from handbrake-go's GetProgress()
@@ -308,57 +313,8 @@ func (m *model) detectOS() {
 	m.systemOS = runtime.GOOS
 }
 
-func unzip(archive string, out string) error {
-	reader, err := zip.OpenReader(archive)
-	if err != nil {
-		return err
-	}
-	defer reader.Close()
-
-	for _, f := range reader.File {
-		if !strings.Contains(f.Name, "HandBrakeCLI") {
-			continue
-		}
-		filePath := filepath.Join(out, f.Name)
-
-		if !filepath.IsLocal(filePath) {
-			continue
-		}
-
-		if f.FileInfo().IsDir() {
-			os.MkdirAll(filePath, os.ModePerm)
-			continue
-		}
-
-		err := os.MkdirAll(filepath.Dir(filePath), os.ModePerm)
-		if err != nil {
-			fmt.Println(err)
-			return err
-
-		}
-
-		dstFile, err := os.OpenFile(filePath, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, f.Mode())
-		if err != nil {
-			fmt.Println(err)
-			return err
-		}
-
-		fileInArchive, err := f.Open()
-		if err != nil {
-			fmt.Println(err)
-			return err
-		}
-
-		if _, err := io.Copy(dstFile, fileInArchive); err != nil {
-			fmt.Println(err)
-			return err
-		}
-
-		dstFile.Close()
-		fileInArchive.Close()
-	}
-
-	return nil
+func (m *model) getOS() string {
+	return m.systemOS
 }
 
 func (m *model) setupHandBrake() error {
@@ -370,82 +326,81 @@ func (m *model) setupHandBrake() error {
 		var downloadLink = "https://github.com/HandBrake/HandBrake/releases/download/1.11.1/HandBrakeCLI-1.11.1-win-x86_64.zip"
 		var sha256Checksum = "83f7600fb14375d1a6cb96c37d9ee20a2832afe4ce1d5453a490e08ff5859863"
 
+		// Check if archive is already downloaded
 		exist, err := os.Stat(downloadFile)
 		fmt.Println(exist.Name())
-		if exist == nil || err != nil {
+		if exist == nil || err != nil { // archive doesn't exist, have to download
 			downloadError = downloadHttpFile(downloadFile, downloadLink)
 			if downloadError != nil {
 				return downloadError
 			}
-		} else {
-			archiveFile, err := os.ReadFile(downloadFile)
+
+			check, err := verifyFileChecksum(downloadFile, sha256Checksum)
 			if err != nil {
-				return nil
-			}
-
-			checksum := sha256.Sum256(archiveFile)
-
-			if hex.EncodeToString(checksum[:]) != sha256Checksum {
-				downloadError = downloadHttpFile(downloadFile, downloadLink)
-				return downloadError
-			} else {
-				err := unzip(downloadFile, ".")
-				if err != nil {
-					return err
-				}
 				return err
 			}
+			if !check {
+				return errors.New("Hash mismatch, expected SHA256: " + sha256Checksum)
+			}
+
+			err = unzip(downloadFile, ".")
+			if err != nil {
+				return err
+			}
+			return err
+		} else { // Already downloaded, verify first
+			check, err := verifyFileChecksum(downloadFile, sha256Checksum)
+			if err != nil {
+				return err
+			}
+			if !check { // Checksum check failed so download a fresh copy
+				downloadError = downloadHttpFile(downloadFile, downloadLink)
+			}
+
+			err = unzip(downloadFile, ".")
+			if err != nil {
+				return err
+			}
+			return err
 		}
-
-		archiveFile, err := os.ReadFile(downloadFile)
-		if err != nil {
-			return nil
-		}
-
-		checksum := sha256.Sum256(archiveFile)
-
-		if hex.EncodeToString(checksum[:]) != sha256Checksum {
-			return errors.New(downloadFile + " hash mismatch\nExpected: " + sha256Checksum + "\nGot: " + hex.EncodeToString(checksum[:]))
-		}
-
-		unzip("HandBrakeCLI-1.11.1-win-x86_64.zip", ".")
 
 	case "darwin":
 		var downloadFile = "HandBrakeCLI-1.11.1.dmg"
 		var downloadLink = "https://github.com/HandBrake/HandBrake/releases/download/1.11.1/HandBrakeCLI-1.11.1.dmg"
 		var sha256Checksum = "1fb6a6ddb386c022b42c440a7b841ea678f0997f3a64211c92bfc3cd78b4fbab"
 
+		// Check if archive is already downloaded
 		exist, err := os.Stat(downloadFile)
 		fmt.Println(exist.Name())
-		if exist == nil || err != nil {
+		if exist == nil || err != nil { // archive doesn't exist, have to download
 			downloadError = downloadHttpFile(downloadFile, downloadLink)
 			if downloadError != nil {
 				return downloadError
 			}
-		} else {
-			archiveFile, err := os.ReadFile(downloadFile)
+
+			check, err := verifyFileChecksum(downloadFile, sha256Checksum)
 			if err != nil {
-				return nil
+				return err
+			}
+			if !check {
+				return errors.New("Hash mismatch, expected SHA256: " + sha256Checksum)
 			}
 
-			checksum := sha256.Sum256(archiveFile)
+			// TODO: figure out dmg files
+			// unzip(downloadFile, ".")
 
-			if hex.EncodeToString(checksum[:]) != sha256Checksum {
+			return err
+		} else { // Already downloaded, verify first
+			check, err := verifyFileChecksum(downloadFile, sha256Checksum)
+			if err != nil {
+				return err
+			}
+			if !check { // Checksum check failed so download a fresh copy
 				downloadError = downloadHttpFile(downloadFile, downloadLink)
-			} else {
-				// TODO: figure out how tf a .dmg works on macOS
 			}
-		}
 
-		archiveFile, err := os.ReadFile(downloadLink)
-		if err != nil {
-			return nil
-		}
-
-		checksum := sha256.Sum256(archiveFile)
-
-		if hex.EncodeToString(checksum[:]) != sha256Checksum {
-			return errors.New(downloadFile + " hash mismatch\nExpected: " + sha256Checksum + "\nGot: " + hex.EncodeToString(checksum[:]))
+			// TODO: figure out dmg files
+			// unzip(downloadFile, ".")
 		}
 
 	default:
@@ -453,36 +408,6 @@ func (m *model) setupHandBrake() error {
 	}
 
 	return nil
-}
-
-// TODO: Figure out better overall structure for returning and printing errors
-func downloadHttpFile(filename string, url string) (err error) {
-	out, err := os.Create(filename)
-	if err != nil {
-		fmt.Println("Error creating download file")
-		return err
-	}
-	defer out.Close()
-
-	response, err := http.Get(url)
-	if err != nil {
-		fmt.Println("Failed to download file")
-		return err
-	}
-	defer response.Body.Close()
-
-	if response.StatusCode != http.StatusOK {
-		fmt.Println("Server responded with non-200 http code")
-		return err
-	}
-
-	_, err = io.Copy(out, response.Body)
-	if err != nil {
-		fmt.Println("Failed to write download bytes to output file")
-		return err
-	}
-
-	return err
 }
 
 func (m *model) compress(ctx context.Context) error {

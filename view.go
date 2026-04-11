@@ -58,8 +58,20 @@ func (v *view) updateOutputLabel(s string) {
 	v.outputLabel.SetText(s)
 }
 
+func (v *view) updateProgressStatus(s string) {
+	v.progressStatus.SetText(s)
+}
+
 func (v *view) updatePassCountLabel(s string) {
 	v.passCountLabel.SetText(s)
+}
+
+func (v *view) updateETACounter(s string) {
+	v.etaCounterLabel.SetText(s)
+}
+
+func (v *view) updateProgressBar(f float64) {
+	v.progressBar.SetValue(f)
 }
 
 func viewInit() *view {
@@ -86,6 +98,27 @@ func (v *view) setCodecStack(i int) {
 	v.codecStack.Refresh()
 }
 
+func (v *view) dismissProgressDialog() {
+	v.progressDialog.Dismiss()
+}
+
+func (v *view) dismissSetupDialog() {
+	v.setupDialog.Dismiss()
+}
+
+func (v *view) showDoneDialog() {
+	v.doneDialog.Show()
+}
+
+func (v *view) dismissDoneDialog() {
+	v.doneDialog.Dismiss()
+}
+
+func (v *view) stopSpinner() {
+	v.spinnerActivity.Stop()
+	v.spinnerActivity.Hide()
+}
+
 func (v *view) resetProgress() {
 	v.progressStatus.SetText("Status: STARTING")
 	v.passCountLabel.SetText("Pass: / ")
@@ -95,6 +128,10 @@ func (v *view) resetProgress() {
 
 func (v *view) showSetup() {
 	v.w.SetContent(v.setup)
+}
+
+func (v *view) showDropScreen() {
+	v.w.SetContent(v.dropScreen)
 }
 
 func (v *view) makeUI(p *presenter) {
@@ -179,8 +216,8 @@ func (v *view) makeUI(p *presenter) {
 				p.onOpenFolderClicked()
 			}),
 			widget.NewButtonWithIcon("Close", theme.CancelIcon(), func() {
+				p.onCancelClicked()
 				v.doneDialog.Dismiss()
-				p.m.setState(idle) // TODO: expose presenter function for this
 			}),
 		), v.w)
 
@@ -224,7 +261,7 @@ func (v *view) makeUI(p *presenter) {
 		v.w,
 	)
 
-	var setupText = widget.NewLabel("Squash has detected that HandBrakeCLI isn't installed either on your system or installed portably.\n\nHandBrakeCLI is required for Squash to function.\n\nWould you like for Squash to download and setup a portable copy of HandBrakeCLI from Github automatically?")
+	var setupText = widget.NewLabel("Squash has detected that HandBrakeCLI isn't installed either on your system or installed portably.\n\nHandBrakeCLI is required for Squash to function.\n\nWould you like for Squash to download and setup a portable copy of HandBrakeCLI from Github automatically?\n\nIf not, you will have to manually obtain and install a copy of HandBrakeCLI.")
 	setupText.Wrapping = fyne.TextWrapWord
 	v.setup = container.NewVBox(
 		container.NewCenter(widget.NewRichTextFromMarkdown("**Setup**")),

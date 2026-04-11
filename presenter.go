@@ -40,6 +40,10 @@ func (p *presenter) setPassCountLabel(s string) {
 	p.v.updateInputLabel(s)
 }
 
+func (p *presenter) onCloseClicked() {
+	p.m.setState(idle)
+}
+
 func (p *presenter) onInputClicked() {
 	filename, err := d.File().Filter("Video File", "mp4", "m4v", "mkv", "webm", "avi", "mov", "wmv", "flv").Title("Select a File").Load()
 	if err != nil {
@@ -54,17 +58,8 @@ func (p *presenter) onInputClicked() {
 	p.m.setInputFile(URIConvert(reader.URI()))
 	p.m.setOutputFile(URIConvert(reader.URI()))
 
-	p.v.inputLabel.SetText("../" + p.m.inputFile.Name())
-	p.v.outputLabel.SetText("../" + p.m.inputFile.Name())
-}
-
-func URIConvert(f fyne.URI) *fileURI {
-	var newURI = new(fileURI)
-	newURI.filePath = f.Path()
-	newURI.fileName = f.Name()
-	newURI.fileExtension = f.Extension()
-
-	return newURI
+	p.v.updateInputLabel("../" + p.m.getInputName())
+	p.v.updateOutputLabel("../" + p.m.getInputName())
 }
 
 func (p *presenter) onDroppedFile(f fyne.URI) {
@@ -77,8 +72,8 @@ func (p *presenter) onDroppedFile(f fyne.URI) {
 
 	p.m.setInputFile(inputURI)
 	p.m.setOutputFile(outputURI)
-	p.v.inputLabel.SetText("../" + p.m.inputFile.Name())
-	p.v.outputLabel.SetText("../" + p.m.inputFile.Name())
+	p.v.updateInputLabel("../" + p.m.getInputName())
+	p.v.updateOutputLabel("../" + p.m.getInputName())
 }
 
 func (p *presenter) onOutputClicked() {
@@ -93,7 +88,7 @@ func (p *presenter) onOutputClicked() {
 		fmt.Println(err)
 	}
 	p.m.setOutputFile(URIConvert(reader.URI()))
-	p.v.outputLabel.SetText("../" + p.m.outputFile.Name())
+	p.v.updateOutputLabel("../" + p.m.getOutputName())
 }
 
 func (p *presenter) onCancelClicked() {
@@ -102,7 +97,7 @@ func (p *presenter) onCancelClicked() {
 	cancelFunc()
 	p.clearProgress()
 	fyne.Do(func() {
-		p.v.progressDialog.Dismiss()
+		p.v.dismissProgressDialog()
 	})
 }
 
@@ -111,7 +106,6 @@ func (p *presenter) clearProgress() {
 	p.v.resetProgress()
 }
 
-// TODO: Move widget updates back to view
 func (p *presenter) handleProgressDialog(checkFunc func() programState) {
 	ticker := time.NewTicker(200 * time.Millisecond)
 	defer ticker.Stop()
@@ -140,16 +134,16 @@ func (p *presenter) handleProgressDialog(checkFunc func() programState) {
 			progressPercent = float64(progressData.Working.Progress)
 		}
 		fyne.Do(func() {
-			p.v.progressStatus.SetText("Status: " + state)
-			p.v.passCountLabel.SetText("Pass: " + passCount + "/" + totalPasses)
-			p.v.etaCounterLabel.SetText("ETA: " + etaSeconds + " seconds")
-			p.v.progressBar.SetValue(float64(progressPercent))
+			p.v.updateProgressStatus("Status: " + state)
+			p.v.updatePassCountLabel("Pass: " + passCount + "/" + totalPasses)
+			p.v.updateETACounter("ETA: " + etaSeconds + " seconds")
+			p.v.updateProgressBar(float64(progressPercent))
 		})
 
 		if checkFunc() == finished {
 			fyne.Do(func() {
-				p.v.progressDialog.Hide()
-				p.v.doneDialog.Show()
+				p.v.dismissProgressDialog()
+				p.v.showDoneDialog()
 				fyne.CurrentApp().SendNotification(&fyne.Notification{
 					Title:   "CompressCord",
 					Content: "Encode done!",
@@ -163,10 +157,9 @@ func (p *presenter) handleProgressDialog(checkFunc func() programState) {
 
 func (p *presenter) onRunClicked(s string) {
 	p.clearProgress()
-	// TODO: Should probably validate target size input
 
 	if p.m.getCodec() == "No Video Encoder Hardware Detected" {
-		p.v.progressDialog.Dismiss() // TODO: probably should expose a func in the view for this
+		p.v.dismissProgressDialog()
 		p.v.showErrorDialog(errors.New("No Video Encoder Hardware Detected!\n\nPlease choose a software based video encoder instead."))
 		return
 	}
@@ -174,12 +167,13 @@ func (p *presenter) onRunClicked(s string) {
 	p.m.setState(scanning)
 	err := p.m.updateFilesize(s)
 	if err != nil {
-		p.v.progressDialog.Dismiss() // TODO: probably should expose a func in the view for this
+		p.v.dismissProgressDialog()
 		p.v.showErrorDialog(errors.New(`Specified target file size of "` + s + `"` + " is invalid.\nPlease type in a valid integer or decimal and try again."))
 		return
 	}
-	var ctx context.Context
-	ctx, p.m.cancel = context.WithCancel(context.Background())
+
+	ctx, cancelFunc := context.WithCancel(context.Background())
+	p.m.setCancelFunc(cancelFunc)
 	go p.m.compress(ctx)
 	go p.handleProgressDialog(p.m.getState)
 }
@@ -193,7 +187,6 @@ func (p *presenter) onEncoderTypeRadioClicked(s string) {
 		p.m.updateEncoderType(1)
 		p.v.setCodecStack(p.m.hardwareType)
 	}
-
 }
 
 func (p *presenter) checkHwCodecs() {
@@ -206,14 +199,14 @@ func (p *presenter) checkEnvironment() {
 	_, err := exec.LookPath("HandBrakeCLI")
 	if err != nil {
 		// Check portable installation
-		p.m.hbPath = "./HandBrakeCLI"
+		p.m.setHandBrakePath("./HandBrakeCLI")
 		cmd := exec.Command("./HandBrakeCLI", "--version")
 		cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
 		err = cmd.Run()
 		if err != nil {
 			fmt.Println(err)
 			p.m.detectOS()
-			if p.m.systemOS == "linux" {
+			if p.m.getOS() == "linux" {
 				// TODO: Show another prompt or something for directing to linux specific setup
 			}
 			p.m.setState(setup)
@@ -221,7 +214,7 @@ func (p *presenter) checkEnvironment() {
 		}
 	} else {
 		fmt.Println("HandBrakeCLI detected")
-		p.m.hbPath = "HandBrakeCLI"
+		p.m.setHandBrakePath("HandBrakeCLI")
 	}
 }
 
@@ -230,9 +223,9 @@ func (p *presenter) onDownloadClicked() {
 	p.m.setupHandBrake()
 	p.m.checkHardware()
 	fyne.Do(func() {
-		p.v.spinnerActivity.Stop()
-		p.v.setupDialog.Dismiss()
-		p.v.w.SetContent(p.v.dropScreen)
+		p.v.stopSpinner()
+		p.v.dismissSetupDialog()
+		p.v.showDropScreen()
 	})
 	p.m.setState(idle)
 }
@@ -257,6 +250,7 @@ func (p *presenter) onResolutionClicked(s string) {
 	p.m.updateResolution(s)
 }
 
+// TODO: Clean this unreadable shit up and expose methods in model to return path and filename
 func (p *presenter) onOpenFolderClicked() {
 	open.Run(p.m.outputFile.Path()[:len(p.m.outputFile.Path())-len(p.m.outputFile.Name())])
 }
