@@ -32,6 +32,8 @@ type view struct {
 	passCountLabel      *widget.Label
 	etaCounterLabel     *widget.Label
 	cancelButton        *widget.Button
+	logCheck            *widget.Check
+	notifcationCheck    *widget.Check
 	progressDialog      *dialog.CustomDialog
 	doneDialog          *dialog.CustomDialog
 	setupDialog         *dialog.CustomDialog
@@ -40,6 +42,7 @@ type view struct {
 	progressBar         *widget.ProgressBar
 	tabs                *container.AppTabs
 	home                *fyne.Container
+	settings            *fyne.Container
 	setup               *fyne.Container
 	dropScreen          *fyne.Container
 	a                   fyne.App
@@ -232,6 +235,7 @@ func (v *view) makeUI(p *presenter) {
 	var resLabel = widget.NewRichTextFromMarkdown("**Resolution:**")
 
 	v.home = container.New(layout.NewVBoxLayout(),
+		//container.NewCenter(widget.NewRichTextFromMarkdown("**Drag And Drop New Videos**")),
 		container.NewVBox(container.NewHBox(v.inputButton, v.inputLabel), container.NewHBox(v.outputButton, v.outputLabel)),
 		widget.NewSeparator(),
 		container.NewCenter(widget.NewRichTextFromMarkdown("**Video Encoder Type**")),
@@ -243,6 +247,24 @@ func (v *view) makeUI(p *presenter) {
 		container.NewCenter(widget.NewRichTextFromMarkdown("**Target File Size (MB)**")),
 		v.filesizeEntry,
 		v.runButton,
+	)
+
+	v.logCheck = widget.NewCheck("Write To Debug Log", func(b bool) {
+		p.onLogCheckToggle(b)
+	})
+
+	v.notifcationCheck = widget.NewCheck("Encode Completion Notification", func(b bool) {
+		p.onNotificationToggle(b)
+	})
+
+	v.settings = container.NewVBox(
+		widget.NewRichTextFromMarkdown("**Settings**"),
+		v.logCheck,
+		v.notifcationCheck,
+		widget.NewButton("Save",
+			func() {
+				p.onSaveClicked()
+			}),
 	)
 
 	v.dropScreen = container.NewCenter(
@@ -279,7 +301,7 @@ func (v *view) makeUI(p *presenter) {
 
 	v.tabs = container.NewAppTabs(
 		container.NewTabItemWithIcon("", theme.HomeIcon(), v.home),
-		container.NewTabItemWithIcon("", theme.SettingsIcon(), widget.NewLabel("")),
+		container.NewTabItemWithIcon("", theme.SettingsIcon(), v.settings),
 	)
 	v.tabs.SetTabLocation(container.TabLocationTop)
 

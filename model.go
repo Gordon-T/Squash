@@ -30,6 +30,9 @@ type model struct {
 	cancel             context.CancelFunc
 	progressInfomation *hbProgress
 	systemOS           string
+
+	logging       bool
+	notifications bool
 }
 
 const (
@@ -73,6 +76,21 @@ type fileURI struct {
 	filePath      string
 	fileName      string
 	fileExtension string
+}
+
+type Settings struct {
+	ConfigVersion   string `json:"Config Version"`
+	VideoCompressor struct {
+		HardwareType int     `json:"Hardware Type"`
+		VideoCodec   int     `json:"Video Codec"`
+		Framerate    int     `json:"Framerate"`
+		Resolution   int     `json:"Resolution"`
+		Filesize     float64 `json:"File Size"`
+	} `json:"Video Compressor"`
+	General struct {
+		Logging       bool `json:"Logging"`
+		Notifications bool `json:"Notifications"`
+	} `json:"General Settings"`
 }
 
 func (f *fileURI) Path() string {
@@ -161,6 +179,33 @@ func modelInit() *model {
 	m.inputFile = new(fileURI)
 	m.outputFile = new(fileURI)
 	return m
+}
+
+func (m *model) saveModel() error {
+	currentSettings := &Settings{}
+	currentSettings.ConfigVersion = "1.0"
+
+	currentSettings.VideoCompressor.Filesize = m.filesize
+	currentSettings.VideoCompressor.Framerate = m.fps
+	currentSettings.VideoCompressor.Resolution = m.resolution
+	currentSettings.VideoCompressor.VideoCodec = m.codec
+	currentSettings.VideoCompressor.HardwareType = m.hardwareType
+
+	currentSettings.General.Logging = m.logging
+	currentSettings.General.Notifications = m.notifications
+
+	jsonSettings, err := json.MarshalIndent(currentSettings, "", "  ")
+	if err != nil {
+		return err
+	}
+
+	filename := "CompressCord_Settings.json"
+	err = os.WriteFile(filename, jsonSettings, 0644)
+	if err != nil {
+		return err
+	}
+
+	return err
 }
 
 func (m *model) checkHardware() []string {
@@ -254,6 +299,14 @@ func (m *model) updateFilesize(s string) error {
 	return err
 }
 
+func (m *model) updateLogCheck(b bool) {
+	m.logging = b
+}
+
+func (m *model) updateNotificationCheck(b bool) {
+	m.notifications = b
+}
+
 func (m *model) getCancel() context.CancelFunc {
 	return m.cancel
 }
@@ -328,9 +381,8 @@ func (m *model) setupHandBrake() error {
 
 		// Check if archive is already downloaded
 		exist, err := os.Stat(downloadFile)
-		fmt.Println(exist.Name())
 		if exist == nil || err != nil { // archive doesn't exist, have to download
-			downloadError = downloadHttpFile(downloadFile, downloadLink)
+			downloadError = downloadHttpFile(downloadFile, downloadLink) // TODO: Backup download url?
 			if downloadError != nil {
 				return downloadError
 			}
@@ -347,6 +399,7 @@ func (m *model) setupHandBrake() error {
 			if err != nil {
 				return err
 			}
+			os.Remove(downloadFile)
 			return err
 		} else { // Already downloaded, verify first
 			check, err := verifyFileChecksum(downloadFile, sha256Checksum)
@@ -354,13 +407,17 @@ func (m *model) setupHandBrake() error {
 				return err
 			}
 			if !check { // Checksum check failed so download a fresh copy
-				downloadError = downloadHttpFile(downloadFile, downloadLink)
+				err = downloadHttpFile(downloadFile, downloadLink)
+				if err != nil {
+					return err
+				}
 			}
 
 			err = unzip(downloadFile, ".")
 			if err != nil {
 				return err
 			}
+			os.Remove(downloadFile)
 			return err
 		}
 
@@ -410,17 +467,22 @@ func (m *model) setupHandBrake() error {
 	return nil
 }
 
-func (m *model) compress(ctx context.Context) error {
-	fmt.Println("Starting compress process")
+func (m *model) compress(ctx context.Context, c chan error) error {
+	c <- errors.New("Test Error")
 	m.setState(scanning)
 	meta, err := handbrake.ScanMetadata(m.inputFile.Path(), m.hbPath, true)
 	m.setState(encoding)
 	if err != nil {
 		fmt.Println(err)
+		c <- err
 		return err
 	}
 	var metadata = videoMetadata{}
 	err = json.Unmarshal(meta, &metadata)
+	if err != nil {
+		c <- err
+		return err
+	}
 	fmt.Printf("Metadata: %v", metadata)
 
 	// TODO: Probably should make this mess more readable
@@ -479,6 +541,7 @@ func (m *model) compress(ctx context.Context) error {
 	case "qsv_h265":
 		hbArgs["encoder-preset"] = "quality"
 	case "No Video Encoder Hardware Detected":
+		c <- errors.New("No Hardware Video Encoder")
 		return errors.New("No Hardware Video Encoder")
 	}
 
@@ -523,10 +586,12 @@ func (m *model) compress(ctx context.Context) error {
 	if err != nil {
 		m.setState(encodeError)
 		fmt.Println(err)
+		c <- err
 		return err
 	} else {
 		m.setState(finished)
 		fmt.Println("job done")
+		c <- err
 		return err
 	}
 }

@@ -6,10 +6,13 @@ func main() {
 	var presenter = presenterInit(view, model)
 
 	presenter.m.detectOS()
-	presenter.checkEnvironment()
+	err := presenter.checkEnvironment()
 	presenter.checkHwCodecs()
 
 	presenter.v.makeUI(presenter)
-	presenter.v.w.SetContent(presenter.v.dropScreen)
+	presenter.v.showDropScreen()
+	if err != nil {
+		presenter.v.showSetup()
+	}
 	presenter.v.w.ShowAndRun()
 }

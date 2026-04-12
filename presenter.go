@@ -174,8 +174,19 @@ func (p *presenter) onRunClicked(s string) {
 
 	ctx, cancelFunc := context.WithCancel(context.Background())
 	p.m.setCancelFunc(cancelFunc)
-	go p.m.compress(ctx)
+	c := make(chan error)
+	//go p.m.compress(ctx)
+	go p.m.compress(ctx, c)
 	go p.handleProgressDialog(p.m.getState)
+	compressErr := <-c
+	if compressErr != nil {
+		fyne.Do(func() {
+			p.v.dismissProgressDialog()
+			p.v.showErrorDialog(compressErr)
+			p.v.resetProgress()
+		})
+	}
+	close(c)
 }
 
 func (p *presenter) onEncoderTypeRadioClicked(s string) {
@@ -194,7 +205,7 @@ func (p *presenter) checkHwCodecs() {
 	p.v.setHwCodecs(codecs)
 }
 
-func (p *presenter) checkEnvironment() {
+func (p *presenter) checkEnvironment() error {
 
 	_, err := exec.LookPath("HandBrakeCLI")
 	if err != nil {
@@ -210,24 +221,60 @@ func (p *presenter) checkEnvironment() {
 				// TODO: Show another prompt or something for directing to linux specific setup
 			}
 			p.m.setState(setup)
-			p.v.showSetup()
+			//p.v.showSetup() // ERROR: Called before makeUI
+			return errors.New("Show setup")
 		}
 	} else {
 		fmt.Println("HandBrakeCLI detected")
 		p.m.setHandBrakePath("HandBrakeCLI")
 	}
+
+	return nil
 }
 
 func (p *presenter) onDownloadClicked() {
 	// Display progress dialog
-	p.m.setupHandBrake()
+	err := p.m.setupHandBrake()
+	if err != nil {
+		fyne.Do(func() {
+			p.v.dismissSetupDialog()
+			p.v.showErrorDialog(err) //TODO: Clean up setup files
+		})
+		p.m.setState(idle)
+		return
+	}
 	p.m.checkHardware()
+	if err != nil {
+		fyne.Do(func() {
+			p.v.dismissDoneDialog()
+			p.v.showErrorDialog(err)
+		})
+		p.m.setState(idle)
+		return
+	}
 	fyne.Do(func() {
 		p.v.stopSpinner()
 		p.v.dismissSetupDialog()
 		p.v.showDropScreen()
 	})
+
+	//TODO: Clean up setup files
 	p.m.setState(idle)
+}
+
+func (p *presenter) onLogCheckToggle(b bool) {
+	p.m.updateLogCheck(b)
+}
+
+func (p *presenter) onNotificationToggle(b bool) {
+	p.m.updateNotificationCheck(b)
+}
+
+func (p *presenter) onSaveClicked() {
+	err := p.m.saveModel()
+	if err != nil {
+		p.v.showErrorDialog(err)
+	}
 }
 
 func (p *presenter) readProgress() *hbProgress {
