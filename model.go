@@ -178,6 +178,11 @@ func modelInit() *model {
 	m.progressInfomation = new(hbProgress)
 	m.inputFile = new(fileURI)
 	m.outputFile = new(fileURI)
+	m.filesize = 10
+	m.hardwareType = 0
+	m.codec = 0
+	m.fps = 0
+	m.resolution = 0
 	return m
 }
 
@@ -204,6 +209,39 @@ func (m *model) saveModel() error {
 	if err != nil {
 		return err
 	}
+
+	return err
+}
+
+func (m *model) loadModel() error {
+	file, err := os.ReadFile("./CompressCord_Settings.json")
+	if err != nil {
+		fmt.Println(err)
+		return err
+	}
+	if !json.Valid(file) {
+		fmt.Println(err)
+		return err
+	}
+
+	var settings Settings
+
+	err = json.Unmarshal(file, &settings)
+	if err != nil {
+		fmt.Println(err)
+		return err
+	}
+
+	m.hardwareType = settings.VideoCompressor.HardwareType
+	m.codec = settings.VideoCompressor.VideoCodec
+	m.fps = settings.VideoCompressor.Framerate
+	m.resolution = settings.VideoCompressor.Resolution
+	m.filesize = settings.VideoCompressor.Filesize
+
+	m.logging = settings.General.Logging
+	m.notifications = settings.General.Notifications
+
+	fmt.Printf("%v\n", settings)
 
 	return err
 }
@@ -238,6 +276,37 @@ func (m *model) updateSoftwareEncoderType(s string) {
 		m.codec = 1
 	case "AV1":
 		m.codec = 2
+	}
+}
+
+// Used for retrieving model info
+func (m *model) getSoftwareEncoderType(i int) string {
+	switch i {
+	case 0:
+		return "x264/AVC"
+	case 1:
+		return "x265/HEVC"
+	case 2:
+		return "AV1"
+	default:
+		return ""
+	}
+}
+
+func (m *model) getHardwareEncoderType(i int) string {
+	switch i {
+	case -1:
+		return "No Video Encoder Hardware Detected"
+	case 0:
+		return "Nvidia NVENC H.264"
+	case 1:
+		return "Nvidia NVENC H.265"
+	case 2:
+		return "AMD VCN H.264"
+	case 3:
+		return "AMD VCN H.265"
+	default:
+		return ""
 	}
 }
 
@@ -286,6 +355,34 @@ func (m *model) updateResolution(s string) {
 
 func (m *model) updateEncoderType(i int) {
 	m.hardwareType = i
+}
+
+func (m *model) getEncoderType() int {
+	return m.hardwareType
+}
+
+func (m *model) getFps() int {
+	return m.fps
+}
+
+func (m *model) getResolution() int {
+	return m.resolution
+}
+
+func (m *model) getFilesize() float64 {
+	return m.filesize
+}
+
+func (m *model) getLogging() bool {
+	return m.logging
+}
+
+func (m *model) getNotfication() bool {
+	return m.notifications
+}
+
+func (m *model) getCodec() int {
+	return m.codec
 }
 
 func (m *model) updateFilesize(s string) error {
@@ -354,7 +451,8 @@ func (m *model) resetProgress() {
 	m.progressInfomation = new(hbProgress)
 }
 
-func (m *model) getCodec() string {
+// Used for retrieving codec name for handbrake
+func (m *model) getCodecName() string {
 	if m.hardwareType == 0 {
 		return softwareCodecs[m.codec]
 	} else {
@@ -513,7 +611,7 @@ func (m *model) compress(ctx context.Context, c chan error) error {
 	var hbArgs = handbrake.HbArgs{
 		"json":            "",
 		"optimize":        "",
-		"encoder":         m.getCodec(),
+		"encoder":         m.getCodecName(),
 		"encoder-level":   "auto",
 		"encoder-profile": "auto",
 		"vb":              properVB,
@@ -521,7 +619,7 @@ func (m *model) compress(ctx context.Context, c chan error) error {
 		"multi-pass":      "",
 		"turbo":           "",
 	}
-	switch m.getCodec() {
+	switch m.getCodecName() {
 	case "x264":
 		hbArgs["encoder-preset"] = "slow"
 	case "x265":

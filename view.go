@@ -77,6 +77,22 @@ func (v *view) updateProgressBar(f float64) {
 	v.progressBar.SetValue(f)
 }
 
+func (v *view) updateFilesizeEntry(s string) {
+	v.filesizeEntry.SetText(s)
+}
+
+func (v *view) updateLogCheck(b bool) {
+	v.logCheck.SetChecked(b)
+}
+
+func (v *view) updateNotificationCheck(b bool) {
+	v.notifcationCheck.SetChecked(b)
+}
+
+func (v *view) getFilesizeText() string {
+	return v.filesizeEntry.Text
+}
+
 func viewInit() *view {
 	v := &view{}
 	os.Setenv("FYNE_THEME", "light")
@@ -91,6 +107,14 @@ func (v *view) setHwCodecs(codecs []string) {
 	v.hwStrings = codecs
 }
 
+func (v *view) setFpsSelection(i int) {
+	v.fpsSelection.SetSelectedIndex(i)
+}
+
+func (v *view) setResolutionSelection(i int) {
+	v.resolutionSelection.SetSelectedIndex(i)
+}
+
 func (v *view) setCodecStack(i int) {
 	switch i {
 	case 0:
@@ -99,6 +123,14 @@ func (v *view) setCodecStack(i int) {
 		v.codecStack.Objects = []fyne.CanvasObject{v.hardwareCodecSelect}
 	}
 	v.codecStack.Refresh()
+}
+
+func (v *view) setHardwareCodecSelect(s string) {
+	v.hardwareCodecSelect.SetSelected(s)
+}
+
+func (v *view) setEncoderTypeRadio(s string) {
+	v.hardwareCodecSelect.SetSelected(s)
 }
 
 func (v *view) dismissProgressDialog() {
@@ -137,6 +169,10 @@ func (v *view) showDropScreen() {
 	v.w.SetContent(v.dropScreen)
 }
 
+func (v *view) setSoftwareCodecRadio(s string) {
+	v.softwareCodecRadio.SetSelected(s)
+}
+
 func (v *view) makeUI(p *presenter) {
 
 	v.inputLabel = widget.NewLabel("")
@@ -159,7 +195,7 @@ func (v *view) makeUI(p *presenter) {
 		})
 	v.encoderTypeRadio.Horizontal = true
 	v.encoderTypeRadio.Required = true
-	v.encoderTypeRadio.Selected = "Software/CPU Based"
+	v.encoderTypeRadio.Selected = "Software/CPU Based" // TODO: Figure out why .SetSelected() crashes
 
 	v.softwareCodecRadio = widget.NewRadioGroup([]string{"x264/AVC", "x265/HEVC", "AV1"},
 		func(s string) {
@@ -264,6 +300,10 @@ func (v *view) makeUI(p *presenter) {
 		widget.NewButton("Save",
 			func() {
 				p.onSaveClicked()
+			}),
+		widget.NewButton("Load",
+			func() {
+				p.onLoadClicked()
 			}),
 	)
 

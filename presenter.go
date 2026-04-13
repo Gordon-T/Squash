@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"os/exec"
+	"slices"
 	"strconv"
 	"syscall"
 	"time"
@@ -42,6 +43,50 @@ func (p *presenter) setPassCountLabel(s string) {
 
 func (p *presenter) onCloseClicked() {
 	p.m.setState(idle)
+}
+
+func (p *presenter) loadSettings(onLoad bool) {
+	// Set model states
+	err := p.m.loadModel()
+	if err != nil && onLoad {
+		fmt.Println(err)
+		return
+	} else if err != nil {
+		fmt.Println(err)
+		p.v.showErrorDialog(err)
+		return
+	}
+
+	// Set view states
+	// Home tab
+	// Prevent user from loading hw codec that isn't supported
+	if p.m.getEncoderType() == 1 {
+		hardwareStrings := p.m.checkHardware()
+		var supported = slices.Contains(hardwareStrings, p.m.getHardwareEncoderType(p.m.getCodec()))
+		if supported {
+			p.v.setSoftwareCodecRadio("GPU Hardware Accelerated")
+			p.v.setCodecStack(1)
+			p.v.setHardwareCodecSelect(p.m.getHardwareEncoderType(p.m.getCodec()))
+		} else {
+			p.v.setCodecStack(0)
+			p.v.setEncoderTypeRadio("Software/CPU Based")
+			p.v.setSoftwareCodecRadio("x264/AVC")
+		}
+	} else { // sw codec
+		p.v.setCodecStack(0)
+		p.v.setEncoderTypeRadio("Software/CPU Based")
+		p.v.setSoftwareCodecRadio(p.m.getSoftwareEncoderType(p.m.getCodec()))
+	}
+
+	p.v.setFpsSelection(p.m.getFps())
+	p.v.setResolutionSelection(p.m.getResolution())
+
+	strFilesize := strconv.FormatFloat(p.m.getFilesize(), 'f', -1, 64)
+	p.v.updateFilesizeEntry(strFilesize)
+
+	// General tab
+	p.v.updateLogCheck(p.m.getLogging())
+	p.m.updateNotificationCheck(p.m.getNotfication())
 }
 
 func (p *presenter) onInputClicked() {
@@ -158,7 +203,7 @@ func (p *presenter) handleProgressDialog(checkFunc func() programState) {
 func (p *presenter) onRunClicked(s string) {
 	p.clearProgress()
 
-	if p.m.getCodec() == "No Video Encoder Hardware Detected" {
+	if p.m.getCodecName() == "No Video Encoder Hardware Detected" {
 		p.v.dismissProgressDialog()
 		p.v.showErrorDialog(errors.New("No Video Encoder Hardware Detected!\n\nPlease choose a software based video encoder instead."))
 		return
@@ -271,10 +316,20 @@ func (p *presenter) onNotificationToggle(b bool) {
 }
 
 func (p *presenter) onSaveClicked() {
-	err := p.m.saveModel()
+	err := p.m.updateFilesize(p.v.getFilesizeText())
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+
+	err = p.m.saveModel()
 	if err != nil {
 		p.v.showErrorDialog(err)
 	}
+}
+
+func (p *presenter) onLoadClicked() {
+	p.loadSettings(false)
 }
 
 func (p *presenter) readProgress() *hbProgress {
