@@ -141,9 +141,7 @@ func (p *presenter) onCancelClicked() {
 	cancelFunc := p.m.getCancel()
 	cancelFunc()
 	p.clearProgress()
-	fyne.Do(func() {
-		p.v.dismissProgressDialog()
-	})
+	p.v.dismissProgressDialog()
 }
 
 func (p *presenter) clearProgress() {
@@ -178,23 +176,15 @@ func (p *presenter) handleProgressDialog(checkFunc func() programState) {
 			}
 			progressPercent = float64(progressData.Working.Progress)
 		}
-		fyne.Do(func() {
-			p.v.updateProgressStatus("Status: " + state)
-			p.v.updatePassCountLabel("Pass: " + passCount + "/" + totalPasses)
-			p.v.updateETACounter("ETA: " + etaSeconds + " seconds")
-			p.v.updateProgressBar(float64(progressPercent))
-		})
-
+		p.v.updateProgressStatus("Status: " + state)
+		p.v.updatePassCountLabel("Pass: " + passCount + "/" + totalPasses)
+		p.v.updateETACounter("ETA: " + etaSeconds + " seconds")
+		p.v.updateProgressBar(float64(progressPercent))
 		if checkFunc() == finished {
-			fyne.Do(func() {
-				p.v.dismissProgressDialog()
-				p.v.showDoneDialog()
-				fyne.CurrentApp().SendNotification(&fyne.Notification{
-					Title:   "CompressCord",
-					Content: "Encode done!",
-				})
-				p.clearProgress()
-			})
+			p.v.dismissProgressDialog()
+			p.v.showDoneDialog()
+			p.v.showNotification("Squash", "Encode Complete")
+			p.clearProgress()
 			return
 		}
 	}
@@ -226,11 +216,9 @@ func (p *presenter) onRunClicked(s string) {
 	go func() {
 		compressErr := <-c
 		if compressErr != nil {
-			fyne.Do(func() {
-				p.v.dismissProgressDialog()
-				p.v.showErrorDialog(compressErr)
-				p.v.resetProgress()
-			})
+			p.v.dismissProgressDialog()
+			p.v.showErrorDialog(compressErr)
+			p.v.resetProgress()
 		}
 		close(c)
 	}()
@@ -253,7 +241,6 @@ func (p *presenter) checkHwCodecs() {
 }
 
 func (p *presenter) checkEnvironment() error {
-
 	_, err := exec.LookPath("HandBrakeCLI")
 	if err != nil {
 		// Check portable installation
@@ -280,33 +267,30 @@ func (p *presenter) checkEnvironment() error {
 }
 
 func (p *presenter) onDownloadClicked() {
-	// Display progress dialog
-	err := p.m.setupHandBrake()
-	if err != nil {
-		fyne.Do(func() {
+	go func() {
+		// Display progress dialog
+		err := p.m.setupHandBrake()
+		if err != nil {
 			p.v.dismissSetupDialog()
 			p.v.showErrorDialog(err) //TODO: Clean up setup files
-		})
-		p.m.setState(idle)
-		return
-	}
-	p.m.checkHardware()
-	if err != nil {
-		fyne.Do(func() {
+			p.m.setState(idle)
+			return
+		}
+		p.m.checkHardware()
+		if err != nil {
 			p.v.dismissDoneDialog()
 			p.v.showErrorDialog(err)
-		})
-		p.m.setState(idle)
-		return
-	}
-	fyne.Do(func() {
+			p.m.setState(idle)
+			return
+		}
 		p.v.stopSpinner()
 		p.v.dismissSetupDialog()
 		p.v.showDropScreen()
-	})
 
-	//TODO: Clean up setup files
-	p.m.setState(idle)
+		//TODO: Clean up setup files
+		p.m.setState(idle)
+	}()
+
 }
 
 func (p *presenter) onLogCheckToggle(b bool) {

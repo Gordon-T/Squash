@@ -50,47 +50,172 @@ type view struct {
 }
 
 func (v *view) showErrorDialog(err error) {
-	dialog.ShowError(err, v.w)
+	fyne.Do(func() {
+		dialog.ShowError(err, v.w)
+	})
 }
 
 func (v *view) updateInputLabel(s string) {
-	v.inputLabel.SetText(s)
+	fyne.Do(func() {
+		v.inputLabel.SetText(s)
+	})
 }
 
 func (v *view) updateOutputLabel(s string) {
-	v.outputLabel.SetText(s)
+	fyne.Do(func() {
+		v.outputLabel.SetText(s)
+	})
 }
 
 func (v *view) updateProgressStatus(s string) {
-	v.progressStatus.SetText(s)
+	fyne.Do(func() {
+		v.progressStatus.SetText(s)
+	})
 }
 
 func (v *view) updatePassCountLabel(s string) {
-	v.passCountLabel.SetText(s)
+	fyne.Do(func() {
+		v.passCountLabel.SetText(s)
+	})
 }
 
 func (v *view) updateETACounter(s string) {
-	v.etaCounterLabel.SetText(s)
+	fyne.Do(func() {
+		v.etaCounterLabel.SetText(s)
+	})
 }
 
 func (v *view) updateProgressBar(f float64) {
-	v.progressBar.SetValue(f)
+	fyne.Do(func() {
+		v.progressBar.SetValue(f)
+	})
 }
 
 func (v *view) updateFilesizeEntry(s string) {
-	v.filesizeEntry.SetText(s)
+	fyne.Do(func() {
+		v.filesizeEntry.SetText(s)
+	})
 }
 
 func (v *view) updateLogCheck(b bool) {
-	v.logCheck.SetChecked(b)
+	fyne.Do(func() {
+		v.logCheck.SetChecked(b)
+	})
 }
 
 func (v *view) updateNotificationCheck(b bool) {
-	v.notifcationCheck.SetChecked(b)
+	fyne.Do(func() {
+		v.notifcationCheck.SetChecked(b)
+	})
 }
 
 func (v *view) getFilesizeText() string {
 	return v.filesizeEntry.Text
+}
+
+func (v *view) setFpsSelection(i int) {
+	fyne.Do(func() {
+		v.fpsSelection.SetSelectedIndex(i)
+	})
+}
+
+func (v *view) setResolutionSelection(i int) {
+	fyne.Do(func() {
+		v.resolutionSelection.SetSelectedIndex(i)
+	})
+}
+
+func (v *view) setCodecStack(i int) {
+	fyne.Do(func() {
+		switch i {
+		case 0:
+			v.codecStack.Objects = []fyne.CanvasObject{v.softwareCodecRadio}
+		case 1:
+			v.codecStack.Objects = []fyne.CanvasObject{v.hardwareCodecSelect}
+		}
+		v.codecStack.Refresh()
+	})
+}
+
+func (v *view) setHardwareCodecSelect(s string) {
+	fyne.Do(func() {
+		v.hardwareCodecSelect.SetSelected(s)
+	})
+}
+
+func (v *view) setEncoderTypeRadio(s string) {
+	fyne.Do(func() {
+		v.hardwareCodecSelect.SetSelected(s)
+	})
+}
+
+func (v *view) dismissProgressDialog() {
+	fyne.Do(func() {
+		v.progressDialog.Dismiss()
+	})
+}
+
+func (v *view) dismissSetupDialog() {
+	fyne.Do(func() {
+		v.setupDialog.Dismiss()
+	})
+}
+
+func (v *view) showDoneDialog() {
+	fyne.Do(func() {
+		v.doneDialog.Show()
+	})
+}
+
+func (v *view) dismissDoneDialog() {
+	fyne.Do(func() {
+		v.doneDialog.Dismiss()
+	})
+}
+
+func (v *view) stopSpinner() {
+	fyne.Do(func() {
+		v.spinnerActivity.Stop()
+		v.spinnerActivity.Hide()
+	})
+}
+
+func (v *view) resetProgress() {
+	fyne.Do(func() {
+		v.progressStatus.SetText("Status: STARTING")
+		v.passCountLabel.SetText("Pass: / ")
+		v.etaCounterLabel.SetText("ETA: ")
+		v.progressBar.SetValue(0)
+	})
+}
+
+func (v *view) showSetup() {
+	fyne.Do(func() {
+		v.w.SetContent(v.setup)
+	})
+}
+
+func (v *view) showDropScreen() {
+	fyne.Do(func() {
+		v.w.SetContent(v.dropScreen)
+	})
+}
+
+func (v *view) setSoftwareCodecRadio(s string) {
+	fyne.Do(func() {
+		v.softwareCodecRadio.SetSelected(s)
+	})
+}
+
+func (v *view) setHwCodecs(codecs []string) {
+	v.hwStrings = codecs
+}
+
+func (v *view) showNotification(title string, content string) {
+	fyne.CurrentApp().SendNotification(&fyne.Notification{
+		Title:   title,
+		Content: content,
+	})
 }
 
 func viewInit() *view {
@@ -101,76 +226,6 @@ func viewInit() *view {
 	v.w.SetFixedSize(true)
 	v.w.Resize(fyne.NewSize(465, 525))
 	return v
-}
-
-func (v *view) setHwCodecs(codecs []string) {
-	v.hwStrings = codecs
-}
-
-func (v *view) setFpsSelection(i int) {
-	v.fpsSelection.SetSelectedIndex(i)
-}
-
-func (v *view) setResolutionSelection(i int) {
-	v.resolutionSelection.SetSelectedIndex(i)
-}
-
-func (v *view) setCodecStack(i int) {
-	switch i {
-	case 0:
-		v.codecStack.Objects = []fyne.CanvasObject{v.softwareCodecRadio}
-	case 1:
-		v.codecStack.Objects = []fyne.CanvasObject{v.hardwareCodecSelect}
-	}
-	v.codecStack.Refresh()
-}
-
-func (v *view) setHardwareCodecSelect(s string) {
-	v.hardwareCodecSelect.SetSelected(s)
-}
-
-func (v *view) setEncoderTypeRadio(s string) {
-	v.hardwareCodecSelect.SetSelected(s)
-}
-
-func (v *view) dismissProgressDialog() {
-	v.progressDialog.Dismiss()
-}
-
-func (v *view) dismissSetupDialog() {
-	v.setupDialog.Dismiss()
-}
-
-func (v *view) showDoneDialog() {
-	v.doneDialog.Show()
-}
-
-func (v *view) dismissDoneDialog() {
-	v.doneDialog.Dismiss()
-}
-
-func (v *view) stopSpinner() {
-	v.spinnerActivity.Stop()
-	v.spinnerActivity.Hide()
-}
-
-func (v *view) resetProgress() {
-	v.progressStatus.SetText("Status: STARTING")
-	v.passCountLabel.SetText("Pass: / ")
-	v.etaCounterLabel.SetText("ETA: ")
-	v.progressBar.SetValue(0)
-}
-
-func (v *view) showSetup() {
-	v.w.SetContent(v.setup)
-}
-
-func (v *view) showDropScreen() {
-	v.w.SetContent(v.dropScreen)
-}
-
-func (v *view) setSoftwareCodecRadio(s string) {
-	v.softwareCodecRadio.SetSelected(s)
 }
 
 func (v *view) makeUI(p *presenter) {
@@ -332,7 +387,7 @@ func (v *view) makeUI(p *presenter) {
 			func() {
 				v.spinnerActivity.Start()
 				v.setupDialog.Show()
-				go p.onDownloadClicked()
+				p.onDownloadClicked()
 			}),
 		widget.NewButton("No", func() {
 			os.Exit(0)
