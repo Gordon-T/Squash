@@ -223,15 +223,17 @@ func (p *presenter) onRunClicked(s string) {
 	//go p.m.compress(ctx)
 	go p.m.compress(ctx, c)
 	go p.handleProgressDialog(p.m.getState)
-	compressErr := <-c
-	if compressErr != nil {
-		fyne.Do(func() {
-			p.v.dismissProgressDialog()
-			p.v.showErrorDialog(compressErr)
-			p.v.resetProgress()
-		})
-	}
-	close(c)
+	go func() {
+		compressErr := <-c
+		if compressErr != nil {
+			fyne.Do(func() {
+				p.v.dismissProgressDialog()
+				p.v.showErrorDialog(compressErr)
+				p.v.resetProgress()
+			})
+		}
+		close(c)
+	}()
 }
 
 func (p *presenter) onEncoderTypeRadioClicked(s string) {

@@ -148,7 +148,7 @@ type videoMetadata struct {
 			BitRate      int    `json:"BitRate"`
 			ChannelCount int    `json:"ChannelCount"`
 			CodecName    string `json:"CodecName"`
-			SampleRate   string `json:"SampleRate"`
+			SampleRate   int    `json:"SampleRate"`
 		} `json:"AudioList"`
 		Color struct {
 			BitDepth          int    `json:"BitDepth"`
@@ -566,7 +566,6 @@ func (m *model) setupHandBrake() error {
 }
 
 func (m *model) compress(ctx context.Context, c chan error) error {
-	c <- errors.New("Test Error")
 	m.setState(scanning)
 	meta, err := handbrake.ScanMetadata(m.inputFile.Path(), m.hbPath, true)
 	m.setState(encoding)
@@ -578,6 +577,7 @@ func (m *model) compress(ctx context.Context, c chan error) error {
 	var metadata = videoMetadata{}
 	err = json.Unmarshal(meta, &metadata)
 	if err != nil {
+		fmt.Println(err)
 		c <- err
 		return err
 	}
@@ -625,7 +625,7 @@ func (m *model) compress(ctx context.Context, c chan error) error {
 	case "x265":
 		hbArgs["encoder-preset"] = "medium"
 	case "svt_av1":
-		hbArgs["encoder-preset"] = "7"
+		hbArgs["encoder-preset"] = "4"
 	case "nvenc_h264":
 		hbArgs["encoder-preset"] = "slowest"
 	case "nvenc_h265":
