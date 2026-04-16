@@ -1,4 +1,4 @@
-module CompressCord
+module Squash
 
 go 1.26.2
 
