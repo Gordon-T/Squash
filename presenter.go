@@ -46,6 +46,7 @@ func (p *presenter) onCloseClicked() {
 }
 
 func (p *presenter) loadSettings(onLoad bool) {
+	// Should check if values in the settings are actually valid?
 	// Set model states
 	err := p.m.loadModel()
 	if err != nil && onLoad {
@@ -62,11 +63,11 @@ func (p *presenter) loadSettings(onLoad bool) {
 	// Prevent user from loading hw codec that isn't supported
 	if p.m.getEncoderType() == 1 {
 		hardwareStrings := p.m.checkHardware()
-		var supported = slices.Contains(hardwareStrings, p.m.getHardwareEncoderType(p.m.getCodec()))
+		var supported = slices.Contains(hardwareStrings, p.m.getHardwareEncoderType(p.m.getHardwareCodec()))
 		if supported {
 			p.v.setCodecStack(1)
 			p.v.setEncoderTypeRadio("GPU Hardware Accelerated")
-			p.v.setHardwareCodecSelect(p.m.getHardwareEncoderType(p.m.getCodec()))
+			p.v.setHardwareCodecSelect(p.m.getHardwareEncoderType(p.m.getHardwareCodec()))
 		} else {
 			p.v.setCodecStack(0)
 			p.v.setEncoderTypeRadio("Software/CPU Based")
@@ -75,7 +76,7 @@ func (p *presenter) loadSettings(onLoad bool) {
 	} else { // sw codec
 		p.v.setCodecStack(0)
 		p.v.setEncoderTypeRadio("Software/CPU Based")
-		p.v.setSoftwareCodecRadio(p.m.getSoftwareEncoderType(p.m.getCodec()))
+		p.v.setSoftwareCodecRadio(p.m.getSoftwareEncoderType(p.m.getSoftwareCodec()))
 	}
 
 	p.v.setFpsSelection(p.m.getFps())

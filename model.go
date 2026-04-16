@@ -22,7 +22,8 @@ type model struct {
 	hardwareType       int
 	inputFile          *fileURI
 	outputFile         *fileURI
-	codec              int
+	softwareCodec      int
+	hardwareCodec      int
 	fps                int
 	resolution         int
 	filesize           float64
@@ -81,11 +82,12 @@ type fileURI struct {
 type Settings struct {
 	ConfigVersion   string `json:"Config Version"`
 	VideoCompressor struct {
-		HardwareType int     `json:"Hardware Type"`
-		VideoCodec   int     `json:"Video Codec"`
-		Framerate    int     `json:"Framerate"`
-		Resolution   int     `json:"Resolution"`
-		Filesize     float64 `json:"File Size"`
+		HardwareType  int     `json:"Hardware Type"`
+		SoftwareCodec int     `json:"Software Codec"`
+		HardwareCodec int     `json:"Hardware Codec"`
+		Framerate     int     `json:"Framerate"`
+		Resolution    int     `json:"Resolution"`
+		Filesize      float64 `json:"File Size"`
 	} `json:"Video Compressor"`
 	General struct {
 		Logging       bool `json:"Logging"`
@@ -180,9 +182,12 @@ func modelInit() *model {
 	m.outputFile = new(fileURI)
 	m.filesize = 10
 	m.hardwareType = 0
-	m.codec = 0
+	m.hardwareCodec = 0
+	m.softwareCodec = 0
 	m.fps = 0
 	m.resolution = 0
+
+	m.notifications = true
 	return m
 }
 
@@ -193,7 +198,8 @@ func (m *model) saveModel() error {
 	currentSettings.VideoCompressor.Filesize = m.filesize
 	currentSettings.VideoCompressor.Framerate = m.fps
 	currentSettings.VideoCompressor.Resolution = m.resolution
-	currentSettings.VideoCompressor.VideoCodec = m.codec
+	currentSettings.VideoCompressor.SoftwareCodec = m.softwareCodec
+	currentSettings.VideoCompressor.HardwareCodec = m.hardwareCodec
 	currentSettings.VideoCompressor.HardwareType = m.hardwareType
 
 	currentSettings.General.Logging = m.logging
@@ -232,8 +238,21 @@ func (m *model) loadModel() error {
 		return err
 	}
 
+	if settings.VideoCompressor.HardwareType < 0 || settings.VideoCompressor.HardwareType > 1 {
+		return errors.New("Error Loading Settings: Hardware Type settings value is invalid")
+	} else if settings.VideoCompressor.SoftwareCodec < 0 || settings.VideoCompressor.SoftwareCodec > 2 {
+		return errors.New("Software Codec settings value is invalid")
+	} else if settings.VideoCompressor.HardwareCodec < -1 || settings.VideoCompressor.HardwareCodec > 5 {
+		return errors.New("Hardware Codec settings value is invalid")
+	} else if settings.VideoCompressor.Framerate < 0 || settings.VideoCompressor.Framerate > 2 {
+		return errors.New("FPS settings value is invalid")
+	} else if settings.VideoCompressor.Resolution < 0 || settings.VideoCompressor.Resolution > 5 {
+		return errors.New("Resolution settings value is invalid")
+	}
+
 	m.hardwareType = settings.VideoCompressor.HardwareType
-	m.codec = settings.VideoCompressor.VideoCodec
+	m.softwareCodec = settings.VideoCompressor.SoftwareCodec
+	m.hardwareCodec = settings.VideoCompressor.HardwareCodec
 	m.fps = settings.VideoCompressor.Framerate
 	m.resolution = settings.VideoCompressor.Resolution
 	m.filesize = settings.VideoCompressor.Filesize
@@ -271,11 +290,11 @@ func (m *model) checkHardware() []string {
 func (m *model) updateSoftwareEncoderType(s string) {
 	switch s {
 	case "x264/AVC":
-		m.codec = 0
+		m.hardwareCodec = 0
 	case "x265/HEVC":
-		m.codec = 1
+		m.hardwareCodec = 1
 	case "AV1":
-		m.codec = 2
+		m.hardwareCodec = 2
 	}
 }
 
@@ -313,15 +332,15 @@ func (m *model) getHardwareEncoderType(i int) string {
 func (m *model) updateHardwareEncoderType(s string) {
 	switch s {
 	case "No Video Encoder Hardware Detected":
-		m.codec = -1
+		m.hardwareCodec = -1
 	case "Nvidia NVENC H.264":
-		m.codec = 0
+		m.hardwareCodec = 0
 	case "Nvidia NVENC H.265":
-		m.codec = 1
+		m.hardwareCodec = 1
 	case "AMD VCN H.264":
-		m.codec = 2
+		m.hardwareCodec = 2
 	case "AMD VCN H.265":
-		m.codec = 3
+		m.hardwareCodec = 3
 	}
 }
 
@@ -381,8 +400,12 @@ func (m *model) getNotfication() bool {
 	return m.notifications
 }
 
-func (m *model) getCodec() int {
-	return m.codec
+func (m *model) getSoftwareCodec() int {
+	return m.softwareCodec
+}
+
+func (m *model) getHardwareCodec() int {
+	return m.hardwareCodec
 }
 
 func (m *model) updateFilesize(s string) error {
@@ -454,9 +477,9 @@ func (m *model) resetProgress() {
 // Used for retrieving codec name for handbrake
 func (m *model) getCodecName() string {
 	if m.hardwareType == 0 {
-		return softwareCodecs[m.codec]
+		return softwareCodecs[m.softwareCodec]
 	} else {
-		return hardwareCodecs[m.codec]
+		return hardwareCodecs[m.hardwareCodec]
 	}
 }
 
@@ -669,9 +692,9 @@ func (m *model) compress(ctx context.Context, c chan error) error {
 	// 8. Determine output directory and name
 	var outputCodecName string
 	if m.hardwareType == 0 {
-		outputCodecName = softwareCodecs[m.codec]
+		outputCodecName = softwareCodecs[m.softwareCodec]
 	} else {
-		outputCodecName = hardwareCodecs[m.codec]
+		outputCodecName = hardwareCodecs[m.hardwareCodec]
 	}
 	var tempOutputFile = fileDirectory + fileNameMinusExt + "_" + outputCodecName + ".mp4" //m.inputFile.Extension() //TODO: Replace with selected output location
 
