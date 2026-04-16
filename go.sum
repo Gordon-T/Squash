@@ -12,6 +12,8 @@ github.com/Gordon-T/handbrake-go v0.0.0-20260321232213-819cf955056d h1:2Kheo6DwH
 github.com/Gordon-T/handbrake-go v0.0.0-20260321232213-819cf955056d/go.mod h1:L8tVRf8NmpbILLjKXkxaxjgmtzoT7/x3V42crxAy6X8=
 github.com/Gordon-T/handbrake-go v0.0.0-20260325201522-b6330848a250 h1:XclUXn+5+CwyH2Fps/kY8XMukKYm2Auz5C+eRyGsPxw=
 github.com/Gordon-T/handbrake-go v0.0.0-20260325201522-b6330848a250/go.mod h1:L8tVRf8NmpbILLjKXkxaxjgmtzoT7/x3V42crxAy6X8=
+github.com/Gordon-T/handbrake-go v0.0.0-20260416180151-7956531660b8 h1:BsclrQMrjN4+/ZiBY3RTuzOGRXWdm+1/9+ABn9cjUQw=
+github.com/Gordon-T/handbrake-go v0.0.0-20260416180151-7956531660b8/go.mod h1:KsZSjQIsayK+KbAJZmYSv0gCXkYmtm+4GUW2ZQLhZro=
 github.com/TheTitanrain/w32 v0.0.0-20180517000239-4f5cfb03fabf h1:FPsprx82rdrX2jiKyS17BH6IrTmUBYqZa/CXT4uvb+I=
 github.com/TheTitanrain/w32 v0.0.0-20180517000239-4f5cfb03fabf/go.mod h1:peYoMncQljjNS6tZwI9WVyQB3qZS6u79/N3mBOcnd3I=
 github.com/creack/pty v1.1.9/go.mod h1:oKZEueFk5CKHvIhNR5MUki03XCEU+Q6VDXinZuGJ33E=
