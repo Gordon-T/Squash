@@ -288,7 +288,7 @@ func (m *model) checkHardware() []string {
 	return s
 }
 
-func (m *model) updateSoftwareEncoderType(s string) {
+func (m *model) setSoftwareEncoderType(s string) {
 	switch s {
 	case "x264/AVC":
 		m.softwareCodec = 0
@@ -336,7 +336,7 @@ func (m *model) getHardwareEncoderType(i int) string {
 	}
 }
 
-func (m *model) updateHardwareEncoderType(s string) {
+func (m *model) setHardwareEncoderType(s string) {
 	switch s {
 	case "No Video Encoder Hardware Detected":
 		m.hardwareCodec = -1
@@ -355,7 +355,7 @@ func (m *model) updateHardwareEncoderType(s string) {
 	}
 }
 
-func (m *model) updateFps(s string) {
+func (m *model) setFps(s string) {
 	switch s {
 	case "Original":
 		m.fps = 0
@@ -366,7 +366,7 @@ func (m *model) updateFps(s string) {
 	}
 }
 
-func (m *model) updateResolution(s string) {
+func (m *model) setResolution(s string) {
 	switch s {
 	case "Original":
 		m.resolution = 0
@@ -383,7 +383,7 @@ func (m *model) updateResolution(s string) {
 	}
 }
 
-func (m *model) updateEncoderType(i int) {
+func (m *model) setEncoderType(i int) {
 	m.hardwareType = i
 }
 
@@ -419,7 +419,7 @@ func (m *model) getHardwareCodec() int {
 	return m.hardwareCodec
 }
 
-func (m *model) updateFilesize(s string) error {
+func (m *model) setFilesize(s string) error {
 	var mb float64
 	var err error
 	mb, err = strconv.ParseFloat(s, 32)
@@ -430,11 +430,11 @@ func (m *model) updateFilesize(s string) error {
 	return err
 }
 
-func (m *model) updateLogCheck(b bool) {
+func (m *model) setLogCheck(b bool) {
 	m.logging = b
 }
 
-func (m *model) updateNotificationCheck(b bool) {
+func (m *model) setNotificationCheck(b bool) {
 	m.notifications = b
 }
 

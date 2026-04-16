@@ -55,55 +55,55 @@ func (v *view) showErrorDialog(err error) {
 	})
 }
 
-func (v *view) updateInputLabel(s string) {
+func (v *view) setInputLabel(s string) {
 	fyne.Do(func() {
 		v.inputLabel.SetText(s)
 	})
 }
 
-func (v *view) updateOutputLabel(s string) {
+func (v *view) setOutputLabel(s string) {
 	fyne.Do(func() {
 		v.outputLabel.SetText(s)
 	})
 }
 
-func (v *view) updateProgressStatus(s string) {
+func (v *view) setProgressStatus(s string) {
 	fyne.Do(func() {
 		v.progressStatus.SetText(s)
 	})
 }
 
-func (v *view) updatePassCountLabel(s string) {
+func (v *view) setPassCountLabel(s string) {
 	fyne.Do(func() {
 		v.passCountLabel.SetText(s)
 	})
 }
 
-func (v *view) updateETACounter(s string) {
+func (v *view) setETACounter(s string) {
 	fyne.Do(func() {
 		v.etaCounterLabel.SetText(s)
 	})
 }
 
-func (v *view) updateProgressBar(f float64) {
+func (v *view) setProgressBar(f float64) {
 	fyne.Do(func() {
 		v.progressBar.SetValue(f)
 	})
 }
 
-func (v *view) updateFilesizeEntry(s string) {
+func (v *view) setFilesizeEntry(s string) {
 	fyne.Do(func() {
 		v.filesizeEntry.SetText(s)
 	})
 }
 
-func (v *view) updateLogCheck(b bool) {
+func (v *view) setLogCheck(b bool) {
 	fyne.Do(func() {
 		v.logCheck.SetChecked(b)
 	})
 }
 
-func (v *view) updateNotificationCheck(b bool) {
+func (v *view) setNotificationCheck(b bool) {
 	fyne.Do(func() {
 		v.notifcationCheck.SetChecked(b)
 	})

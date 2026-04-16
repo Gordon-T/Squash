@@ -30,15 +30,15 @@ func presenterInit(v *view, m *model) *presenter {
 }
 
 func (p *presenter) setInputLabel(s string) {
-	p.v.updateInputLabel(s)
+	p.v.setInputLabel(s)
 }
 
 func (p *presenter) setOutputLabel(s string) {
-	p.v.updateInputLabel(s)
+	p.v.setInputLabel(s)
 }
 
 func (p *presenter) setPassCountLabel(s string) {
-	p.v.updateInputLabel(s)
+	p.v.setInputLabel(s)
 }
 
 func (p *presenter) onCloseClicked() {
@@ -84,11 +84,11 @@ func (p *presenter) loadSettings(onLoad bool) {
 	p.v.setResolutionSelection(p.m.getResolution())
 
 	strFilesize := strconv.FormatFloat(p.m.getFilesize(), 'f', -1, 64)
-	p.v.updateFilesizeEntry(strFilesize)
+	p.v.setFilesizeEntry(strFilesize)
 
 	// General tab
-	p.v.updateLogCheck(p.m.getLogging())
-	p.v.updateNotificationCheck(p.m.getNotfication())
+	p.v.setLogCheck(p.m.getLogging())
+	p.v.setNotificationCheck(p.m.getNotfication())
 }
 
 func (p *presenter) onInputClicked() {
@@ -105,8 +105,8 @@ func (p *presenter) onInputClicked() {
 	p.m.setInputFile(URIConvert(reader.URI()))
 	p.m.setOutputFile(URIConvert(reader.URI()))
 
-	p.v.updateInputLabel("../" + p.m.getInputName())
-	p.v.updateOutputLabel("../" + p.m.getInputName())
+	p.v.setInputLabel("../" + p.m.getInputName())
+	p.v.setOutputLabel("../" + p.m.getInputName())
 }
 
 func (p *presenter) onDroppedFile(f fyne.URI) {
@@ -119,8 +119,8 @@ func (p *presenter) onDroppedFile(f fyne.URI) {
 
 	p.m.setInputFile(inputURI)
 	p.m.setOutputFile(outputURI)
-	p.v.updateInputLabel("../" + p.m.getInputName())
-	p.v.updateOutputLabel("../" + p.m.getInputName())
+	p.v.setInputLabel("../" + p.m.getInputName())
+	p.v.setOutputLabel("../" + p.m.getInputName())
 }
 
 func (p *presenter) onOutputClicked() {
@@ -135,7 +135,7 @@ func (p *presenter) onOutputClicked() {
 		fmt.Println(err)
 	}
 	p.m.setOutputFile(URIConvert(reader.URI()))
-	p.v.updateOutputLabel("../" + p.m.getOutputName())
+	p.v.setOutputLabel("../" + p.m.getOutputName())
 }
 
 func (p *presenter) onCancelClicked() {
@@ -178,10 +178,10 @@ func (p *presenter) handleProgressDialog(checkFunc func() programState) {
 			}
 			progressPercent = float64(progressData.Working.Progress)
 		}
-		p.v.updateProgressStatus("Status: " + state)
-		p.v.updatePassCountLabel("Pass: " + passCount + "/" + totalPasses)
-		p.v.updateETACounter("ETA: " + etaSeconds + " seconds")
-		p.v.updateProgressBar(float64(progressPercent))
+		p.v.setProgressStatus("Status: " + state)
+		p.v.setPassCountLabel("Pass: " + passCount + "/" + totalPasses)
+		p.v.setETACounter("ETA: " + etaSeconds + " seconds")
+		p.v.setProgressBar(float64(progressPercent))
 		if checkFunc() == finished {
 			p.v.dismissProgressDialog()
 			p.v.showDoneDialog()
@@ -204,7 +204,7 @@ func (p *presenter) onRunClicked(s string) {
 	}
 
 	p.m.setState(scanning)
-	err := p.m.updateFilesize(s)
+	err := p.m.setFilesize(s)
 	if err != nil {
 		p.v.dismissProgressDialog()
 		p.v.showErrorDialog(errors.New(`Specified target file size of "` + s + `"` + " is invalid.\nPlease type in a valid integer or decimal and try again."))
@@ -231,10 +231,10 @@ func (p *presenter) onRunClicked(s string) {
 func (p *presenter) onEncoderTypeRadioClicked(s string) {
 	switch s {
 	case "Software/CPU Based":
-		p.m.updateEncoderType(0)
+		p.m.setEncoderType(0)
 		p.v.setCodecStack(p.m.hardwareType)
 	case "GPU Hardware Accelerated":
-		p.m.updateEncoderType(1)
+		p.m.setEncoderType(1)
 		p.v.setCodecStack(p.m.hardwareType)
 	}
 }
@@ -300,15 +300,15 @@ func (p *presenter) onDownloadClicked() {
 }
 
 func (p *presenter) onLogCheckToggle(b bool) {
-	p.m.updateLogCheck(b)
+	p.m.setLogCheck(b)
 }
 
 func (p *presenter) onNotificationToggle(b bool) {
-	p.m.updateNotificationCheck(b)
+	p.m.setNotificationCheck(b)
 }
 
 func (p *presenter) onSaveClicked() {
-	err := p.m.updateFilesize(p.v.getFilesizeText())
+	err := p.m.setFilesize(p.v.getFilesizeText())
 	if err != nil {
 		fmt.Println(err)
 		return
@@ -329,19 +329,19 @@ func (p *presenter) readProgress() *hbProgress {
 }
 
 func (p *presenter) onSoftwareRadioClicked(s string) {
-	p.m.updateSoftwareEncoderType(s)
+	p.m.setSoftwareEncoderType(s)
 }
 
 func (p *presenter) onHardwareSelectClicked(s string) {
-	p.m.updateHardwareEncoderType(s)
+	p.m.setHardwareEncoderType(s)
 }
 
 func (p *presenter) onFpsClicked(s string) {
-	p.m.updateFps(s)
+	p.m.setFps(s)
 }
 
 func (p *presenter) onResolutionClicked(s string) {
-	p.m.updateResolution(s)
+	p.m.setResolution(s)
 }
 
 // TODO: Clean this unreadable nested line and expose methods in model to return path and filename
