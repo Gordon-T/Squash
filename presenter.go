@@ -276,7 +276,8 @@ func (p *presenter) onDownloadClicked() {
 		err := p.m.setupHandBrake()
 		if err != nil {
 			p.v.dismissSetupDialog()
-			p.v.showErrorDialog(err) //TODO: Clean up setup files
+			p.v.showErrorDialog(err)
+			cleanupSetup()
 			p.m.setState(idle)
 			return
 		}
@@ -284,6 +285,7 @@ func (p *presenter) onDownloadClicked() {
 		if err != nil {
 			p.v.dismissDoneDialog()
 			p.v.showErrorDialog(err)
+			cleanupSetup()
 			p.m.setState(idle)
 			return
 		}
@@ -291,7 +293,7 @@ func (p *presenter) onDownloadClicked() {
 		p.v.dismissSetupDialog()
 		p.v.showDropScreen()
 
-		//TODO: Clean up setup files
+		cleanupSetup()
 		p.m.setState(idle)
 	}()
 

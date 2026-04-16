@@ -73,6 +73,12 @@ func unzip(archive string, out string) error {
 	return nil
 }
 
+// Deletes
+func cleanupSetup() {
+	os.Remove("./HandBrakeCLI-1.11.1-win-x86_64.zip")
+	os.Remove("./HandBrakeCLI-1.11.1.dmg")
+}
+
 // Takes a file path and a SHA256 checksum and checks if the file matches
 func verifyFileChecksum(filepath string, checksum string) (bool, error) {
 	f, err := os.ReadFile(filepath)
