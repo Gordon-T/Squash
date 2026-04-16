@@ -8,7 +8,7 @@ A target file size video compressor for chat platforms like Discord using HandBr
 - Quality audio using the Opus audio codec with optimizations such as conditional audio stream remuxing
 - Easy to use drag-drop GUI and seamless setup
 
-# TODO (because this shit isn't vibe coded)
+# TODO (because this isn't vibe coded)
 - Technical Work
  - ABX test lower Opus bitrates
  - Metadata aware argument selection algorithm?

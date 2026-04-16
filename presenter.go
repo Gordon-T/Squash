@@ -344,7 +344,7 @@ func (p *presenter) onResolutionClicked(s string) {
 	p.m.updateResolution(s)
 }
 
-// TODO: Clean this unreadable shit up and expose methods in model to return path and filename
+// TODO: Clean this unreadable nested line and expose methods in model to return path and filename
 func (p *presenter) onOpenFolderClicked() {
 	open.Run(p.m.outputFile.Path()[:len(p.m.outputFile.Path())-len(p.m.outputFile.Name())])
 }
