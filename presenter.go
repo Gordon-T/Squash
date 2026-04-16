@@ -64,8 +64,8 @@ func (p *presenter) loadSettings(onLoad bool) {
 		hardwareStrings := p.m.checkHardware()
 		var supported = slices.Contains(hardwareStrings, p.m.getHardwareEncoderType(p.m.getCodec()))
 		if supported {
-			p.v.setSoftwareCodecRadio("GPU Hardware Accelerated")
 			p.v.setCodecStack(1)
+			p.v.setEncoderTypeRadio("GPU Hardware Accelerated")
 			p.v.setHardwareCodecSelect(p.m.getHardwareEncoderType(p.m.getCodec()))
 		} else {
 			p.v.setCodecStack(0)

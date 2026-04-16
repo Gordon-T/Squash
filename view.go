@@ -145,7 +145,7 @@ func (v *view) setHardwareCodecSelect(s string) {
 
 func (v *view) setEncoderTypeRadio(s string) {
 	fyne.Do(func() {
-		v.hardwareCodecSelect.SetSelected(s)
+		v.encoderTypeRadio.SetSelected(s)
 	})
 }
 
