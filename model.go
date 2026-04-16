@@ -290,11 +290,13 @@ func (m *model) checkHardware() []string {
 func (m *model) updateSoftwareEncoderType(s string) {
 	switch s {
 	case "x264/AVC":
-		m.hardwareCodec = 0
+		m.softwareCodec = 0
 	case "x265/HEVC":
-		m.hardwareCodec = 1
+		m.softwareCodec = 1
 	case "AV1":
-		m.hardwareCodec = 2
+		m.softwareCodec = 2
+	default:
+		m.softwareCodec = -1
 	}
 }
 

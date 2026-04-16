@@ -68,10 +68,11 @@ func (p *presenter) loadSettings(onLoad bool) {
 			p.v.setCodecStack(1)
 			p.v.setEncoderTypeRadio("GPU Hardware Accelerated")
 			p.v.setHardwareCodecSelect(p.m.getHardwareEncoderType(p.m.getHardwareCodec()))
+			p.v.setSoftwareCodecRadio(p.m.getSoftwareEncoderType(p.m.getSoftwareCodec()))
 		} else {
 			p.v.setCodecStack(0)
 			p.v.setEncoderTypeRadio("Software/CPU Based")
-			p.v.setSoftwareCodecRadio("x264/AVC")
+			p.v.setSoftwareCodecRadio(p.m.getSoftwareEncoderType(p.m.getSoftwareCodec()))
 		}
 	} else { // sw codec
 		p.v.setCodecStack(0)
