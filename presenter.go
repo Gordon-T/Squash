@@ -108,7 +108,7 @@ func (p *presenter) onInputClicked() {
 }
 
 func (p *presenter) onDroppedFile(f fyne.URI) {
-	if p.m.getState() == encoding {
+	if p.m.getState() == encoding || p.m.getState() == scanning {
 		return
 	}
 
