@@ -119,9 +119,8 @@ var hardwareCodecs = map[int]string{
 	1:  "nvenc_h265",
 	2:  "vce_h264",
 	3:  "vce_h265",
-	// TODO: check if qsv is even supported in CLI. Docs and -help don't list it as available but hardware check and --encoder-preset-list qsv_h264 does
-	4: "qsv_h264",
-	5: "qsv_h265",
+	4:  "qsv_h264",
+	5:  "qsv_h265",
 }
 
 type resolutionPreset struct {
@@ -276,13 +275,15 @@ func (m *model) checkHardware() []string {
 	if hw["nvenc"] {
 		s = append(s, "Nvidia NVENC H.264", "Nvidia NVENC H.265")
 	}
-	if hw["vce"] || hw["vcn"] { // HandBrakeCLI supports only shows "vce" codecs if its actually vcn that is supported
+	if hw["vce"] || hw["vcn"] { // NOTE: HandBrakeCLI supports only shows "vce" codecs if its actually vcn that is supported
 		s = append(s, "AMD VCN H.264", "AMD VCN H.265")
+	}
+	if hw["qsv"] {
+		s = append(s, "Intel QSV H.264", "Intel QSV H.265")
 	}
 	if len(s) == 0 {
 		s = append(s, "No Video Encoder Hardware Detected")
 	}
-	// TODO: check qsv codecs
 
 	return s
 }
@@ -326,6 +327,10 @@ func (m *model) getHardwareEncoderType(i int) string {
 		return "AMD VCN H.264"
 	case 3:
 		return "AMD VCN H.265"
+	case 4:
+		return "Intel QSV H.264"
+	case 5:
+		return "Intel QSV H.265"
 	default:
 		return ""
 	}
@@ -343,6 +348,10 @@ func (m *model) updateHardwareEncoderType(s string) {
 		m.hardwareCodec = 2
 	case "AMD VCN H.265":
 		m.hardwareCodec = 3
+	case "Intel QSV H.264":
+		m.hardwareCodec = 4
+	case "Intel QSV H.265":
+		m.hardwareCodec = 5
 	}
 }
 
