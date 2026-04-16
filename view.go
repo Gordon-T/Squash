@@ -347,6 +347,7 @@ func (v *view) makeUI(p *presenter) {
 	v.notifcationCheck = widget.NewCheck("Encode Completion Notification", func(b bool) {
 		p.onNotificationToggle(b)
 	})
+	v.notifcationCheck.SetChecked(true)
 
 	v.settings = container.NewVBox(
 		widget.NewRichTextFromMarkdown("**Settings**"),

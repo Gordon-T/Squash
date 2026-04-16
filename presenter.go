@@ -86,7 +86,7 @@ func (p *presenter) loadSettings(onLoad bool) {
 
 	// General tab
 	p.v.updateLogCheck(p.m.getLogging())
-	p.m.updateNotificationCheck(p.m.getNotfication())
+	p.v.updateNotificationCheck(p.m.getNotfication())
 }
 
 func (p *presenter) onInputClicked() {
@@ -183,7 +183,9 @@ func (p *presenter) handleProgressDialog(checkFunc func() programState) {
 		if checkFunc() == finished {
 			p.v.dismissProgressDialog()
 			p.v.showDoneDialog()
-			p.v.showNotification("Squash", "Encode Complete")
+			if p.m.getNotfication() {
+				p.v.showNotification("Squash", "Encode Complete")
+			}
 			p.clearProgress()
 			return
 		}
