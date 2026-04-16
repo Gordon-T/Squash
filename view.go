@@ -222,7 +222,7 @@ func viewInit() *view {
 	v := &view{}
 	os.Setenv("FYNE_THEME", "light")
 	v.a = app.New()
-	v.w = v.a.NewWindow("CompressCord")
+	v.w = v.a.NewWindow("Squash")
 	v.w.SetFixedSize(true)
 	v.w.Resize(fyne.NewSize(465, 525))
 	return v

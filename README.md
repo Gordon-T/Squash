@@ -1,4 +1,4 @@
-# CompressCord
+# Squash
 A target file size video compressor for chat platforms like Discord using HandBrake
 
 # Features
@@ -9,14 +9,31 @@ A target file size video compressor for chat platforms like Discord using HandBr
 - Easy to use drag-drop GUI and seamless setup
 
 # TODO (because this shit isn't vibe coded)
-- Polish overall ui design
-  - Prevent ui state changes when job is in progress
+- Technical Work
+ - ABX test lower Opus bitrates
+ - Metadata aware argument selection algorithm?
+- UI related
+  - Settings tab
+   - Notification toggle
+   - Save/load selected settings
+  - Respecting selected output file?
+   - squash suffix tag?
+     - Maybe optional disable in settings?
+  - About tab
+  - Input/output label truncation
+  - ~~Prevent ui state changes when job is in progress~~
   - Implement https://github.com/mindlesswhi/fyne-tooltip
   - ~~Implement progress tracking into ui from handbrake-go~~
   - Context menu support?
   - Simple preset based mode?
-- Look into seamless handbrakecli distribution methods that respects gpl
-  - Auto download at runtime
-  - Or binary embed which would require gpl distribution requirements
+  - Error handling for a bunch of stuff
+   - Setup failing
+    - Downloading
+    - Checksum
+    - Unzipping
+   - Invalid input file/directory
+   - Invalid output directory
+- ~~Look into seamless handbrakecli distribution methods that respects gpl~~
+  - ~~Auto download at runtime~~
 - Improve handbrake-go
   - ~~Add context support for force stopping jobs~~

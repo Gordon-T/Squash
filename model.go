@@ -209,7 +209,7 @@ func (m *model) saveModel() error {
 		return err
 	}
 
-	filename := "CompressCord_Settings.json"
+	filename := "Squash.json"
 	err = os.WriteFile(filename, jsonSettings, 0644)
 	if err != nil {
 		return err
@@ -219,7 +219,7 @@ func (m *model) saveModel() error {
 }
 
 func (m *model) loadModel() error {
-	file, err := os.ReadFile("./CompressCord_Settings.json")
+	file, err := os.ReadFile("./Squash.json")
 	if err != nil {
 		fmt.Println(err)
 		return err
