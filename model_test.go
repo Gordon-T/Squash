@@ -125,3 +125,245 @@ func Test_setHardwareEncoderType(t *testing.T) {
 		t.Errorf("setHardwareEncoderType(%s) != %d", have, want)
 	}
 }
+
+func Test_setFps(t *testing.T) {
+	m := modelInit()
+
+	var have string = "Original"
+	var want int = 0
+	m.setFps(have)
+	if m.fps != want {
+		t.Errorf("setFps(%s) != %d", have, want)
+	}
+
+	have = "30"
+	want = 1
+	m.setFps(have)
+	if m.fps != want {
+		t.Errorf("setFps(%s) != %d", have, want)
+	}
+
+	have = "60"
+	want = 2
+	m.setFps(have)
+	if m.fps != want {
+		t.Errorf("setFps(%s) != %d", have, want)
+	}
+}
+
+func Test_setResolution(t *testing.T) {
+	m := modelInit()
+
+	var have string = "Original"
+	var want int = 0
+	m.setResolution(have)
+	if m.resolution != want {
+		t.Errorf("setResolution(%s) != %d", have, want)
+	}
+
+	have = "480p"
+	want = 1
+	m.setResolution(have)
+	if m.resolution != want {
+		t.Errorf("setResolution(%s) != %d", have, want)
+	}
+
+	have = "720p"
+	want = 2
+	m.setResolution(have)
+	if m.resolution != want {
+		t.Errorf("setResolution(%s) != %d", have, want)
+	}
+
+	have = "1080p"
+	want = 3
+	m.setResolution(have)
+	if m.resolution != want {
+		t.Errorf("setResolution(%s) != %d", have, want)
+	}
+
+	have = "1440p"
+	want = 4
+	m.setResolution(have)
+	if m.resolution != want {
+		t.Errorf("setResolution(%s) != %d", have, want)
+	}
+
+	have = "2160p"
+	want = 5
+	m.setResolution(have)
+	if m.resolution != want {
+		t.Errorf("setResolution(%s) != %d", have, want)
+	}
+
+	have = ""
+	want = -1
+	m.setResolution(have)
+	if m.resolution != want {
+		t.Errorf("setResolution(%s) != %d", have, want)
+	}
+
+	have = "        "
+	want = -1
+	m.setResolution(have)
+	if m.resolution != want {
+		t.Errorf("setResolution(%s) != %d", have, want)
+	}
+
+	have = "12345"
+	want = -1
+	m.setResolution(have)
+	if m.resolution != want {
+		t.Errorf("setResolution(%s) != %d", have, want)
+	}
+}
+
+func Test_setEncoderType(t *testing.T) {
+	m := modelInit()
+
+	var have int = 2
+	var want int = 2
+	m.setEncoderType(have)
+	if m.hardwareType != want {
+		t.Errorf("setEncoderType(%d) != %d", have, want)
+	}
+}
+
+func Test_setFilesize(t *testing.T) {
+	m := modelInit()
+
+	var have string = "10"
+	var want float64 = 10
+	m.setFilesize(have)
+	if m.filesize != want {
+		t.Errorf("setFilesize(%s) != %f", have, want)
+	}
+
+	have = "10"
+	want = 10
+	m.setFilesize(have)
+	if m.filesize != want {
+		t.Errorf("setFilesize(%s) != %f", have, want)
+	}
+
+	have = "20.5"
+	want = 20.5
+	m.setFilesize(have)
+	if m.filesize != want {
+		t.Errorf("setFilesize(%s) != %f", have, want)
+	}
+
+	have = "a"
+	want = 20.5
+	err := m.setFilesize(have)
+	if err == nil {
+		t.Errorf("setFilesize(%s) == %f", have, want)
+	}
+	if m.filesize != want {
+		t.Errorf("setFilesize(%s) != %f", have, want)
+	}
+
+	have = ""
+	want = 20.5
+	err = m.setFilesize(have)
+	if err == nil {
+		t.Errorf("setFilesize(%s) == %f", have, want)
+	}
+	if m.filesize != want {
+		t.Errorf("setFilesize(%s) != %f", have, want)
+	}
+
+	have = "10a"
+	want = 20.5
+	err = m.setFilesize(have)
+	if err == nil {
+		t.Errorf("setFilesize(%s) == %f", have, want)
+	}
+	if m.filesize != want {
+		t.Errorf("setFilesize(%s) != %f", have, want)
+	}
+
+	have = "a10"
+	want = 20.5
+	err = m.setFilesize(have)
+	if err == nil {
+		t.Errorf("setFilesize(%s) == %f", have, want)
+	}
+	if m.filesize != want {
+		t.Errorf("setFilesize(%s) != %f", have, want)
+	}
+}
+
+func Test_setLogCheck(t *testing.T) {
+	m := modelInit()
+
+	var have bool = true
+	var want bool = true
+	m.setLogCheck(have)
+	if m.logging != want {
+		t.Errorf("setFilesize(%t) != %t", have, want)
+	}
+
+	have = false
+	want = false
+	m.setLogCheck(have)
+	if m.logging != want {
+		t.Errorf("setFilesize(%t) != %t", have, want)
+	}
+}
+
+func Test_setNotificationCheck(t *testing.T) {
+	m := modelInit()
+
+	var have bool = true
+	var want bool = true
+	m.setNotificationCheck(have)
+	if m.notifications != want {
+		t.Errorf("setNotification(%t) != %t", have, want)
+	}
+
+	have = false
+	want = false
+	m.setNotificationCheck(have)
+	if m.notifications != want {
+		t.Errorf("setNotification(%t) != %t", have, want)
+	}
+}
+
+func Test_setInputFile(t *testing.T) {
+	m := modelInit()
+
+	f := new(fileURI)
+	var have string = "input.mp4"
+	var want string = "input.mp4"
+	f.fileName = have
+	m.setInputFile(f)
+	if m.inputFile.fileName != want {
+		t.Errorf("setInputFile(%s) != %s", have, want)
+	}
+}
+
+func Test_setOutputFile(t *testing.T) {
+	m := modelInit()
+
+	f := new(fileURI)
+	var have string = "output.mp4"
+	var want string = "output.mp4"
+	f.fileName = have
+	m.setOutputFile(f)
+	if m.outputFile.fileName != want {
+		t.Errorf("setOutputFile(%s) != %s", have, want)
+	}
+}
+
+func Test_setHandBrakePath(t *testing.T) {
+	m := modelInit()
+
+	var have string = "HandBrake"
+	var want string = "HandBrake"
+
+	m.setHandBrakePath(have)
+	if m.hbPath != want {
+		t.Errorf("setHandBrakePath(%s) != %s", have, want)
+	}
+}
