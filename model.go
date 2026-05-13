@@ -352,6 +352,8 @@ func (m *model) setHardwareEncoderType(s string) {
 		m.hardwareCodec = 4
 	case "Intel QSV H.265":
 		m.hardwareCodec = 5
+	default:
+		m.hardwareCodec = -1
 	}
 }
 
@@ -363,6 +365,8 @@ func (m *model) setFps(s string) {
 		m.fps = 1
 	case "60":
 		m.fps = 2
+	default:
+		m.fps = -1
 	}
 }
 
@@ -380,6 +384,8 @@ func (m *model) setResolution(s string) {
 		m.resolution = 4
 	case "2160p":
 		m.resolution = 5
+	default:
+		m.resolution = -1
 	}
 }
 
