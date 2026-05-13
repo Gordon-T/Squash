@@ -537,7 +537,6 @@ func (m *model) setupHandBrake() error {
 			if err != nil {
 				return err
 			}
-			os.Remove(downloadFile)
 			return err
 		} else { // Already downloaded, verify first
 			check, err := verifyFileChecksum(downloadFile, sha256Checksum)
@@ -555,7 +554,6 @@ func (m *model) setupHandBrake() error {
 			if err != nil {
 				return err
 			}
-			os.Remove(downloadFile)
 			return err
 		}
 

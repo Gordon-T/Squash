@@ -113,7 +113,7 @@ func downloadHttpFile(filename string, url string) (err error) {
 	defer response.Body.Close()
 
 	if response.StatusCode != http.StatusOK {
-		fmt.Println("Server responded with non-200 http code")
+		fmt.Printf("Server responded with non-200 http code: %d", response.StatusCode)
 		return err
 	}
 

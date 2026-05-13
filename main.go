@@ -10,6 +10,7 @@ func main() {
 	presenter.checkHwCodecs()
 
 	presenter.v.makeUI(presenter)
+	presenter.loadSettings(true)
 	presenter.v.showDropScreen()
 	if err != nil {
 		presenter.v.showSetup()

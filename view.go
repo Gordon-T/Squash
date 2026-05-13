@@ -209,6 +209,13 @@ func (v *view) setSoftwareCodecRadio(s string) {
 
 func (v *view) setHwCodecs(codecs []string) {
 	v.hwStrings = codecs
+	if v.hardwareCodecSelect != nil {
+		fyne.Do(func() {
+			v.hardwareCodecSelect.SetOptions(v.hwStrings)
+			v.hardwareCodecSelect.SetSelectedIndex(0)
+		})
+	}
+
 }
 
 func (v *view) showNotification(title string, content string) {

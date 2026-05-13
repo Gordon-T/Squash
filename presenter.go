@@ -282,14 +282,8 @@ func (p *presenter) onDownloadClicked() {
 			p.m.setState(idle)
 			return
 		}
-		p.m.checkHardware()
-		if err != nil {
-			p.v.dismissDoneDialog()
-			p.v.showErrorDialog(err)
-			cleanupSetup()
-			p.m.setState(idle)
-			return
-		}
+		p.checkHwCodecs()
+		p.loadSettings(false)
 		p.v.stopSpinner()
 		p.v.dismissSetupDialog()
 		p.v.showDropScreen()
