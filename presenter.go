@@ -29,16 +29,17 @@ func presenterInit(v *view, m *model) *presenter {
 	return p
 }
 
+// TODO: Check why this isn't used
 func (p *presenter) setInputLabel(s string) {
 	p.v.setInputLabel(s)
 }
 
 func (p *presenter) setOutputLabel(s string) {
-	p.v.setInputLabel(s)
+	p.v.setOutputLabel(s)
 }
 
 func (p *presenter) setPassCountLabel(s string) {
-	p.v.setInputLabel(s)
+	p.v.setPassCountLabel(s)
 }
 
 func (p *presenter) onCloseClicked() {
@@ -105,8 +106,8 @@ func (p *presenter) onInputClicked() {
 	p.m.setInputFile(URIConvert(reader.URI()))
 	p.m.setOutputFile(URIConvert(reader.URI()))
 
-	p.v.setInputLabel("../" + p.m.getInputName())
-	p.v.setOutputLabel("../" + p.m.getInputName())
+	p.setInputLabel("../" + p.m.getInputName())
+	p.setOutputLabel("../" + p.m.getInputName())
 }
 
 func (p *presenter) onDroppedFile(f fyne.URI) {
@@ -119,8 +120,8 @@ func (p *presenter) onDroppedFile(f fyne.URI) {
 
 	p.m.setInputFile(inputURI)
 	p.m.setOutputFile(outputURI)
-	p.v.setInputLabel("../" + p.m.getInputName())
-	p.v.setOutputLabel("../" + p.m.getInputName())
+	p.setInputLabel("../" + p.m.getInputName())
+	p.setOutputLabel("../" + p.m.getInputName())
 }
 
 func (p *presenter) onOutputClicked() {
@@ -135,7 +136,7 @@ func (p *presenter) onOutputClicked() {
 		fmt.Println(err)
 	}
 	p.m.setOutputFile(URIConvert(reader.URI()))
-	p.v.setOutputLabel("../" + p.m.getOutputName())
+	p.setOutputLabel("../" + p.m.getOutputName())
 }
 
 func (p *presenter) onCancelClicked() {
@@ -232,10 +233,10 @@ func (p *presenter) onEncoderTypeRadioClicked(s string) {
 	switch s {
 	case "Software/CPU Based":
 		p.m.setEncoderType(0)
-		p.v.setCodecStack(p.m.hardwareType)
+		p.v.setCodecStack(p.m.getEncoderType())
 	case "GPU Hardware Accelerated":
 		p.m.setEncoderType(1)
-		p.v.setCodecStack(p.m.hardwareType)
+		p.v.setCodecStack(p.m.getEncoderType())
 	}
 }
 
