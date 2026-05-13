@@ -367,3 +367,89 @@ func Test_setHandBrakePath(t *testing.T) {
 		t.Errorf("setHandBrakePath(%s) != %s", have, want)
 	}
 }
+
+func Test_getSoftwareEncoderType(t *testing.T) {
+	p := presenterTestSetup()
+
+	var have_1 int = 0
+	var want_1 string = "x264/AVC"
+
+	var have_2 int = 1
+	var want_2 string = "x265/HEVC"
+
+	var have_3 int = 2
+	var want_3 string = "AV1"
+
+	var have_4 int = 50
+	var want_4 string = ""
+
+	if p.m.getSoftwareEncoderType(have_1) != want_1 {
+		t.Errorf("getSoftwareEncoderType(%d) != %s, actual = %s", have_1, want_1, p.m.getSoftwareEncoderType(have_1))
+	}
+
+	if p.m.getSoftwareEncoderType(have_2) != want_2 {
+		t.Errorf("getSoftwareEncoderType(%d) != %s, actual = %s", have_2, want_2, p.m.getSoftwareEncoderType(have_2))
+	}
+
+	if p.m.getSoftwareEncoderType(have_3) != want_3 {
+		t.Errorf("getSoftwareEncoderType(%d) != %s, actual = %s", have_3, want_3, p.m.getSoftwareEncoderType(have_3))
+	}
+
+	if p.m.getSoftwareEncoderType(have_4) != want_4 {
+		t.Errorf("getSoftwareEncoderType(%d) != %s, actual = %s", have_4, want_4, p.m.getSoftwareEncoderType(have_4))
+	}
+}
+
+func Test_getHardwareEncoderType(t *testing.T) {
+	p := presenterTestSetup()
+
+	var have_1 int = -1
+	var want_1 string = "No Video Encoder Hardware Detected"
+
+	var have_2 int = 0
+	var want_2 string = "Nvidia NVENC H.264"
+
+	var have_3 int = 1
+	var want_3 string = "Nvidia NVENC H.265"
+
+	var have_4 int = 2
+	var want_4 string = "AMD VCN H.264"
+
+	var have_5 int = 3
+	var want_5 string = "AMD VCN H.265"
+
+	var have_6 int = 4
+	var want_6 string = "Intel QSV H.264"
+
+	var have_7 int = 5
+	var want_7 string = "Intel QSV H.265"
+
+	var have_8 int = 6
+	var want_8 string = ""
+
+	if p.m.getHardwareEncoderType(have_1) != want_1 {
+		t.Errorf("getHardwareEncoderType(%d) != %s, actual = %s", have_1, want_1, p.m.getHardwareEncoderType(have_1))
+	}
+	if p.m.getHardwareEncoderType(have_2) != want_2 {
+		t.Errorf("getHardwareEncoderType(%d) != %s, actual = %s", have_2, want_2, p.m.getHardwareEncoderType(have_2))
+	}
+	if p.m.getHardwareEncoderType(have_3) != want_3 {
+		t.Errorf("getHardwareEncoderType(%d) != %s, actual = %s", have_3, want_3, p.m.getHardwareEncoderType(have_3))
+	}
+	if p.m.getHardwareEncoderType(have_4) != want_4 {
+		t.Errorf("getHardwareEncoderType(%d) != %s, actual = %s", have_4, want_4, p.m.getHardwareEncoderType(have_4))
+	}
+	if p.m.getHardwareEncoderType(have_5) != want_5 {
+		t.Errorf("getHardwareEncoderType(%d) != %s, actual = %s", have_5, want_5, p.m.getHardwareEncoderType(have_5))
+	}
+	if p.m.getHardwareEncoderType(have_6) != want_6 {
+		t.Errorf("getHardwareEncoderType(%d) != %s, actual = %s", have_6, want_6, p.m.getHardwareEncoderType(have_6))
+	}
+	if p.m.getHardwareEncoderType(have_7) != want_7 {
+		t.Errorf("getHardwareEncoderType(%d) != %s, actual = %s", have_7, want_7, p.m.getHardwareEncoderType(have_7))
+	}
+	if p.m.getHardwareEncoderType(have_8) != want_8 {
+		t.Errorf("getHardwareEncoderType(%d) != %s, actual = %s", have_8, want_8, p.m.getHardwareEncoderType(have_8))
+	}
+
+}
