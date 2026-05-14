@@ -255,14 +255,6 @@ func (v *view) makeUI(p *presenter) {
 			p.onOutputClicked()
 		})
 
-	v.encoderTypeRadio = widget.NewRadioGroup([]string{"Software/CPU Based", "GPU Hardware Accelerated"},
-		func(s string) {
-			p.onEncoderTypeRadioClicked(s)
-		})
-	v.encoderTypeRadio.Horizontal = true
-	v.encoderTypeRadio.Required = true
-	v.encoderTypeRadio.Selected = "Software/CPU Based" // TODO: Figure out why .SetSelected() crashes
-
 	v.softwareCodecRadio = widget.NewRadioGroup([]string{"x264/AVC", "x265/HEVC", "AV1"},
 		func(s string) {
 			p.onSoftwareRadioClicked(s)
@@ -279,6 +271,14 @@ func (v *view) makeUI(p *presenter) {
 
 	v.codecStack = container.NewStack()
 	v.codecStack.Objects = []fyne.CanvasObject{v.softwareCodecRadio}
+
+	v.encoderTypeRadio = widget.NewRadioGroup([]string{"Software/CPU Based", "GPU Hardware Accelerated"},
+		func(s string) {
+			p.onEncoderTypeRadioClicked(s)
+		})
+	v.encoderTypeRadio.Horizontal = true
+	v.encoderTypeRadio.Required = true
+	v.encoderTypeRadio.SetSelected("Software/CPU Based")
 
 	v.fpsSelection = widget.NewSelect([]string{"Original", "30", "60"},
 		func(s string) {
