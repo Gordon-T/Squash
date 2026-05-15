@@ -677,7 +677,7 @@ func (m *model) compress(ctx context.Context, c chan error) error {
 	}
 
 	// 5. Check if audio can be remuxed vs reencoded
-	if metadata.TitleList[0].AudioList[0].BitRate > 160000 || metadata.TitleList[0].AudioList[0].BitRate == 1 { // audio needs to be re-encoded
+	if metadata.TitleList[0].AudioList[0].BitRate > 140000 || metadata.TitleList[0].AudioList[0].BitRate == 1 { // audio needs to be re-encoded
 		hbArgs["aencoder"] = "opus"
 		hbArgs["ab"] = "128"
 		hbArgs["arate"] = "auto"
@@ -699,19 +699,10 @@ func (m *model) compress(ctx context.Context, c chan error) error {
 		hbArgs["rate"] = fMap[m.fps]
 	}
 
-	// 8. Determine output directory and name
-	/* var outputCodecName string
-	if m.hardwareType == 0 {
-		outputCodecName = softwareCodecs[m.softwareCodec]
-	} else {
-		outputCodecName = hardwareCodecs[m.hardwareCodec]
-	} */
-	var tempOutputFile = m.outputFile.filePath //m.inputFile.Extension() //TODO: Replace with selected output location
-
 	// 8. Run job
-	var j = handbrake.CreateJob(m.inputFile.filePath, tempOutputFile, m.hbPath, hbArgs)
+	var j = handbrake.CreateJob(m.inputFile.filePath, m.outputFile.filePath, m.hbPath, hbArgs)
 	fmt.Printf("%s\n", hbArgs)
-	fmt.Println("OutputFile: " + tempOutputFile)
+	fmt.Println("OutputFile: " + m.outputFile.filePath)
 
 	err = handbrake.Run(j, true, m.getProgress, ctx)
 	if err != nil {
