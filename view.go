@@ -255,7 +255,7 @@ func (v *view) makeUI(p *presenter) {
 			p.onOutputClicked()
 		})
 
-	v.softwareCodecRadio = widget.NewRadioGroup([]string{"x264/AVC", "x265/HEVC", "AV1"},
+	v.softwareCodecRadio = widget.NewRadioGroup([]string{"x264/AVC", "x265/HEVC", "VP9", "AV1"},
 		func(s string) {
 			p.onSoftwareRadioClicked(s)
 		})

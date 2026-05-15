@@ -110,7 +110,8 @@ func (f *fileURI) Extension() string {
 var softwareCodecs = map[int]string{
 	0: "x264",
 	1: "x265",
-	2: "svt_av1",
+	2: "vp9",
+	3: "svt_av1",
 }
 
 var hardwareCodecs = map[int]string{
@@ -294,8 +295,10 @@ func (m *model) setSoftwareEncoderType(s string) {
 		m.softwareCodec = 0
 	case "x265/HEVC":
 		m.softwareCodec = 1
-	case "AV1":
+	case "VP9":
 		m.softwareCodec = 2
+	case "AV1":
+		m.softwareCodec = 3
 	default:
 		m.softwareCodec = -1
 	}
@@ -309,6 +312,8 @@ func (m *model) getSoftwareEncoderType(i int) string {
 	case 1:
 		return "x265/HEVC"
 	case 2:
+		return "VP9"
+	case 3:
 		return "AV1"
 	default:
 		return ""
@@ -657,6 +662,8 @@ func (m *model) compress(ctx context.Context, c chan error) error {
 		hbArgs["encoder-preset"] = "slow"
 	case "x265":
 		hbArgs["encoder-preset"] = "medium"
+	case "VP9":
+		hbArgs["encoder-preset"] = "fast"
 	case "svt_av1":
 		hbArgs["encoder-preset"] = "4"
 	case "nvenc_h264":
