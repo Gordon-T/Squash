@@ -22,8 +22,15 @@ func Test_setSoftwareEncoderType(t *testing.T) {
 		t.Errorf("setSoftwareEncoderType(%s) != %d", have, want)
 	}
 
-	have = "AV1"
+	have = "VP9"
 	want = 2
+	m.setSoftwareEncoderType(have)
+	if m.softwareCodec != want {
+		t.Errorf("setSoftwareEncoderType(%s) != %d", have, want)
+	}
+
+	have = "AV1"
+	want = 3
 	m.setSoftwareEncoderType(have)
 	if m.softwareCodec != want {
 		t.Errorf("setSoftwareEncoderType(%s) != %d", have, want)
@@ -378,10 +385,13 @@ func Test_getSoftwareEncoderType(t *testing.T) {
 	var want_2 string = "x265/HEVC"
 
 	var have_3 int = 2
-	var want_3 string = "AV1"
+	var want_3 string = "VP9"
 
-	var have_4 int = 50
-	var want_4 string = ""
+	var have_4 int = 3
+	var want_4 string = "AV1"
+
+	var have_5 int = 50
+	var want_5 string = ""
 
 	if p.m.getSoftwareEncoderType(have_1) != want_1 {
 		t.Errorf("getSoftwareEncoderType(%d) != %s, actual = %s", have_1, want_1, p.m.getSoftwareEncoderType(have_1))
@@ -397,6 +407,10 @@ func Test_getSoftwareEncoderType(t *testing.T) {
 
 	if p.m.getSoftwareEncoderType(have_4) != want_4 {
 		t.Errorf("getSoftwareEncoderType(%d) != %s, actual = %s", have_4, want_4, p.m.getSoftwareEncoderType(have_4))
+	}
+
+	if p.m.getSoftwareEncoderType(have_5) != want_5 {
+		t.Errorf("getSoftwareEncoderType(%d) != %s, actual = %s", have_5, want_5, p.m.getSoftwareEncoderType(have_4))
 	}
 }
 

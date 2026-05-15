@@ -147,8 +147,5 @@ func (file *fileURI) addFileSuffix(suffix string) *fileURI {
 		file.fileName = file.fileName[:len(file.fileName)-len(file.fileExtension)] + suffix + file.fileExtension
 	}
 
-	fmt.Println(file.filePath)
-	fmt.Println(file.fileName)
-	fmt.Println(file.fileExtension)
 	return file
 }

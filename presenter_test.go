@@ -123,11 +123,14 @@ func Test_onSoftwareRadioClicked(t *testing.T) {
 	var have_2 string = "x265/HEVC"
 	var want_2 int = 1
 
-	var have_3 string = "AV1"
+	var have_3 string = "VP9"
 	var want_3 int = 2
 
-	var have_4 string = ""
-	var want_4 int = -1
+	var have_4 string = "AV1"
+	var want_4 int = 3
+
+	var have_5 string = ""
+	var want_5 int = -1
 
 	p.onSoftwareRadioClicked(have_1)
 	if p.m.softwareCodec != want_1 {
@@ -147,6 +150,11 @@ func Test_onSoftwareRadioClicked(t *testing.T) {
 	p.onSoftwareRadioClicked(have_4)
 	if p.m.softwareCodec != want_4 {
 		t.Errorf("onSoftwareRadioClicked(%s) != %d, actual = %d", have_4, want_4, p.m.softwareCodec)
+	}
+
+	p.onSoftwareRadioClicked(have_5)
+	if p.m.softwareCodec != want_5 {
+		t.Errorf("onSoftwareRadioClicked(%s) != %d, actual = %d", have_5, want_5, p.m.softwareCodec)
 	}
 }
 
