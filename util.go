@@ -135,3 +135,9 @@ func URIConvert(f fyne.URI) *fileURI {
 
 	return newURI
 }
+
+func (file *fileURI) addFileSuffix(suffix string) *fileURI {
+	file.filePath = file.filePath[:len(file.filePath)-len(file.fileName)] + file.fileName[:len(file.fileName)-len(file.fileExtension)] + suffix + file.fileExtension
+	file.fileName = file.fileName[:len(file.fileName)-len(file.fileExtension)] + suffix + file.fileExtension
+	return file
+}
