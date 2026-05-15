@@ -461,11 +461,11 @@ func (m *model) setHandBrakePath(s string) {
 }
 
 func (m *model) getInputName() string {
-	return m.inputFile.Name()
+	return m.inputFile.fileName
 }
 
 func (m *model) getOutputName() string {
-	return m.outputFile.Name()
+	return m.outputFile.fileName
 }
 
 func (m *model) setCancelFunc(c context.CancelFunc) {
@@ -605,7 +605,7 @@ func (m *model) setupHandBrake() error {
 
 func (m *model) compress(ctx context.Context, c chan error) error {
 	m.setState(scanning)
-	meta, err := handbrake.ScanMetadata(m.inputFile.Path(), m.hbPath, true)
+	meta, err := handbrake.ScanMetadata(m.inputFile.filePath, m.hbPath, true)
 	m.setState(encoding)
 	if err != nil {
 		fmt.Println(err)
@@ -620,11 +620,6 @@ func (m *model) compress(ctx context.Context, c chan error) error {
 		return err
 	}
 	fmt.Printf("Metadata: %v", metadata)
-
-	// TODO: Probably should make this mess more readable
-	var fileNameMinusExt = m.inputFile.Path()[len(m.inputFile.Path())-len(m.inputFile.Name()) : len(m.inputFile.Path())-len(m.inputFile.Extension())]
-	var fileDirectory = m.inputFile.Path()[:len(m.inputFile.Path())-len(m.inputFile.Name())]
-	fmt.Println(fileDirectory)
 
 	// 1. Get duration
 	seconds := ticksToSeconds(metadata.TitleList[0].Duration.Ticks)
@@ -705,16 +700,16 @@ func (m *model) compress(ctx context.Context, c chan error) error {
 	}
 
 	// 8. Determine output directory and name
-	var outputCodecName string
+	/* var outputCodecName string
 	if m.hardwareType == 0 {
 		outputCodecName = softwareCodecs[m.softwareCodec]
 	} else {
 		outputCodecName = hardwareCodecs[m.hardwareCodec]
-	}
-	var tempOutputFile = fileDirectory + fileNameMinusExt + "_" + outputCodecName + ".mp4" //m.inputFile.Extension() //TODO: Replace with selected output location
+	} */
+	var tempOutputFile = m.outputFile.filePath //m.inputFile.Extension() //TODO: Replace with selected output location
 
 	// 8. Run job
-	var j = handbrake.CreateJob(m.inputFile.Path(), tempOutputFile, m.hbPath, hbArgs)
+	var j = handbrake.CreateJob(m.inputFile.filePath, tempOutputFile, m.hbPath, hbArgs)
 	fmt.Printf("%s\n", hbArgs)
 	fmt.Println("OutputFile: " + tempOutputFile)
 

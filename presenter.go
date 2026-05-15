@@ -103,11 +103,14 @@ func (p *presenter) onInputClicked() {
 	if err != nil {
 		fmt.Println(err)
 	}
+
+	outputURI := URIConvert(reader.URI()).addFileSuffix("_squashed")
+
 	p.m.setInputFile(URIConvert(reader.URI()))
-	p.m.setOutputFile(URIConvert(reader.URI()))
+	p.m.setOutputFile(outputURI)
 
 	p.setInputLabel("../" + p.m.getInputName())
-	p.setOutputLabel("../" + p.m.getInputName())
+	p.setOutputLabel("../" + p.m.getOutputName())
 }
 
 func (p *presenter) onDroppedFile(f fyne.URI) {
@@ -116,12 +119,13 @@ func (p *presenter) onDroppedFile(f fyne.URI) {
 	}
 
 	var inputURI = URIConvert(f)
-	var outputURI = URIConvert(f)
+
+	outputURI := URIConvert(f).addFileSuffix("_squashed")
 
 	p.m.setInputFile(inputURI)
 	p.m.setOutputFile(outputURI)
 	p.setInputLabel("../" + p.m.getInputName())
-	p.setOutputLabel("../" + p.m.getInputName())
+	p.setOutputLabel("../" + p.m.getOutputName())
 }
 
 func (p *presenter) onOutputClicked() {
@@ -135,7 +139,10 @@ func (p *presenter) onOutputClicked() {
 	if err != nil {
 		fmt.Println(err)
 	}
-	p.m.setOutputFile(URIConvert(reader.URI()))
+
+	outputURI := URIConvert(reader.URI()).addFileSuffix("_squashed")
+
+	p.m.setOutputFile(outputURI)
 	p.setOutputLabel("../" + p.m.getOutputName())
 }
 
@@ -215,7 +222,6 @@ func (p *presenter) onRunClicked(s string) {
 	ctx, cancelFunc := context.WithCancel(context.Background())
 	p.m.setCancelFunc(cancelFunc)
 	c := make(chan error)
-	//go p.m.compress(ctx)
 	go p.m.compress(ctx, c)
 	go p.handleProgressDialog(p.m.getState)
 	go func() {
