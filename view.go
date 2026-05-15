@@ -1,7 +1,9 @@
 package main
 
 import (
+	"fmt"
 	"os"
+	"path/filepath"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/app"
@@ -37,6 +39,8 @@ type view struct {
 	progressDialog      *dialog.CustomDialog
 	doneDialog          *dialog.CustomDialog
 	setupDialog         *dialog.CustomDialog
+	setupCompleteDialog *dialog.CustomDialog
+	setupLocationLabel  *widget.RichText
 	spinnerActivity     *widget.Activity
 	runButton           *widget.Button
 	progressBar         *widget.ProgressBar
@@ -47,6 +51,26 @@ type view struct {
 	dropScreen          *fyne.Container
 	a                   fyne.App
 	w                   fyne.Window
+}
+
+type fixedWidth struct {
+	width float32
+}
+
+func (f *fixedWidth) Layout(objects []fyne.CanvasObject, size fyne.Size) {
+	for _, i := range objects {
+		i.Resize(fyne.NewSize(f.width, size.Height))
+		i.Move(fyne.NewPos(0, 0))
+	}
+}
+
+func (f *fixedWidth) MinSize(objects []fyne.CanvasObject) fyne.Size {
+	var h float32
+	for _, i := range objects {
+		i.Resize(fyne.NewSize(f.width, 1)) // force width constraint first
+		h += i.MinSize().Height
+	}
+	return fyne.NewSize(f.width, h)
 }
 
 func (v *view) showErrorDialog(err error) {
@@ -158,6 +182,18 @@ func (v *view) dismissProgressDialog() {
 func (v *view) dismissSetupDialog() {
 	fyne.Do(func() {
 		v.setupDialog.Dismiss()
+	})
+}
+
+func (v *view) showSetupCompleteDialog() {
+	fyne.Do(func() {
+		v.setupCompleteDialog.Show()
+	})
+}
+
+func (v *view) dismissSetupCompleteDialog() {
+	fyne.Do(func() {
+		v.setupCompleteDialog.Dismiss()
 	})
 }
 
@@ -390,7 +426,28 @@ func (v *view) makeUI(p *presenter) {
 		v.w,
 	)
 
-	var setupText = widget.NewLabel("Squash has detected that HandBrakeCLI isn't installed either on your system or installed portably.\n\nHandBrakeCLI is required for Squash to function.\n\nWould you like for Squash to download and setup a portable copy of HandBrakeCLI from Github automatically?\n\nIf not, you will have to manually obtain and install a copy of HandBrakeCLI.")
+	exePath, err := os.Executable()
+	if err != nil {
+		//TODO
+	}
+	setupLocation := filepath.Dir(exePath)
+	fmt.Println(setupLocation)
+	//TODO: determine os extension
+	v.setupLocationLabel = widget.NewRichTextFromMarkdown("A portable copy of HandBrakeCLI was setup in the same folder as Squash:\n\n\n" + setupLocation + "\\HandBrakeCLI.exe")
+	v.setupLocationLabel.Wrapping = fyne.TextWrapWord
+
+	var locationInfo = widget.NewLabel("\n\n")
+	locationInfo.Wrapping = fyne.TextWrapWord
+
+	v.setupCompleteDialog = dialog.NewCustom("Setup Complete", "Ok",
+		container.New(
+			&fixedWidth{width: 400},
+			locationInfo,
+			v.setupLocationLabel),
+		v.w,
+	)
+
+	var setupText = widget.NewLabel("Squash has detected that HandBrakeCLI is not installed either on your system environment or installed portably.\n\nHandBrakeCLI is another free and open source software that performs the video encoding and decoding and is required for Squash to function.\n\nPlease note that HandBrakeCLI is separate from having HandBrake installed.\n\nWould you like for Squash to download and setup a portable copy of HandBrakeCLI from Github automatically?\n\nIf not, you will have to manually obtain and install a copy of HandBrakeCLI.")
 	setupText.Wrapping = fyne.TextWrapWord
 	v.setup = container.NewVBox(
 		container.NewCenter(widget.NewRichTextFromMarkdown("**Setup**")),

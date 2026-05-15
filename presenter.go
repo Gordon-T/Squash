@@ -295,6 +295,8 @@ func (p *presenter) onDownloadClicked() {
 		p.v.showDropScreen()
 
 		cleanupSetup()
+		p.v.showSetupCompleteDialog()
+
 		p.m.setState(idle)
 	}()
 
@@ -345,7 +347,6 @@ func (p *presenter) onResolutionClicked(s string) {
 	p.m.setResolution(s)
 }
 
-// TODO: Clean this unreadable nested line and expose methods in model to return path and filename
 func (p *presenter) onOpenFolderClicked() {
 	open.Run(p.m.outputFile.Path()[:len(p.m.outputFile.Path())-len(p.m.outputFile.Name())])
 }
