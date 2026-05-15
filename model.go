@@ -240,7 +240,7 @@ func (m *model) loadModel() error {
 
 	if settings.VideoCompressor.HardwareType < 0 || settings.VideoCompressor.HardwareType > 1 {
 		return errors.New("Error Loading Settings: Hardware Type settings value is invalid")
-	} else if settings.VideoCompressor.SoftwareCodec < 0 || settings.VideoCompressor.SoftwareCodec > 2 {
+	} else if settings.VideoCompressor.SoftwareCodec < 0 || settings.VideoCompressor.SoftwareCodec > 3 {
 		return errors.New("Software Codec settings value is invalid")
 	} else if settings.VideoCompressor.HardwareCodec < -1 || settings.VideoCompressor.HardwareCodec > 5 {
 		return errors.New("Hardware Codec settings value is invalid")
