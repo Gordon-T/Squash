@@ -1,8 +1,11 @@
+# Build process related
 *.exe
 *.toml
+*.bat
 *.png
 *.jpeg
-*.bat
+
+# Program related
 *.bak
 *.zip
 *.json
