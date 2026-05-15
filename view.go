@@ -7,6 +7,7 @@ import (
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/app"
+	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/data/validation"
 	"fyne.io/fyne/v2/dialog"
@@ -372,9 +373,12 @@ func (v *view) makeUI(p *presenter) {
 	var fpsLabel = widget.NewRichTextFromMarkdown("**Framerate:**")
 	var resLabel = widget.NewRichTextFromMarkdown("**Resolution:**")
 
+	dropReminder := canvas.NewText("Drag and drop is supported here too", theme.Color(theme.ColorNameForeground))
+	dropReminder.TextSize = 10
+	dropReminder.Alignment = fyne.TextAlignCenter
 	v.home = container.New(layout.NewVBoxLayout(),
-		//container.NewCenter(widget.NewRichTextFromMarkdown("**Drag And Drop New Videos**")),
 		container.NewVBox(container.NewHBox(v.inputButton, v.inputLabel), container.NewHBox(v.outputButton, v.outputLabel)),
+		dropReminder,
 		widget.NewSeparator(),
 		container.NewCenter(widget.NewRichTextFromMarkdown("**Video Encoder Type**")),
 		v.encoderTypeRadio,
@@ -410,11 +414,27 @@ func (v *view) makeUI(p *presenter) {
 			}),
 	)
 
+	icon := widget.NewIcon(theme.DownloadIcon())
+	label := widget.NewLabel("Drag and drop your video file here")
+	label.Alignment = fyne.TextAlignCenter
+	sub := widget.NewLabel("or")
+	sub.Alignment = fyne.TextAlignCenter
+
 	v.dropScreen = container.NewCenter(
-		widget.NewButtonWithIcon("Drag and drop video file or click to browse...", theme.FolderOpenIcon(), func() {
-			p.onInputClicked()
-			v.w.SetContent(v.tabs)
-		}),
+		container.NewStack(
+			container.NewVBox(
+				icon,
+				label,
+				widget.NewSeparator(),
+				sub,
+
+				widget.NewButtonWithIcon("Click to browse...", theme.FolderOpenIcon(),
+					func() {
+						p.onInputClicked()
+						v.w.SetContent(v.tabs)
+					},
+				),
+			)),
 	)
 
 	v.spinnerActivity = widget.NewActivity()

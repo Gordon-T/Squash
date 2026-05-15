@@ -93,7 +93,7 @@ func (p *presenter) loadSettings(onLoad bool) {
 }
 
 func (p *presenter) onInputClicked() {
-	filename, err := d.File().Filter("Video File", "mp4", "m4v", "mkv", "webm", "avi", "mov", "wmv", "flv").Title("Select a File").Load()
+	filename, err := d.File().Filter("Video File", "mp4", "m4v", "mkv", "webm", "avi", "mov", "wmv", "flv").Title("Select a Video").Load()
 	if err != nil {
 		fmt.Println(err)
 	}
