@@ -395,15 +395,16 @@ func (v *view) makeUI(p *presenter) {
 	v.setup = container.NewVBox(
 		container.NewCenter(widget.NewRichTextFromMarkdown("**Setup**")),
 		setupText,
-		widget.NewButton("Yes",
+		widget.NewButtonWithIcon("Yes, try to auto setup", theme.DownloadIcon(),
 			func() {
 				v.spinnerActivity.Start()
 				v.setupDialog.Show()
 				p.onDownloadClicked()
 			}),
-		widget.NewButton("No", func() {
-			os.Exit(0)
-		}),
+		widget.NewButtonWithIcon("No (Close program)", theme.CancelIcon(),
+			func() {
+				os.Exit(0)
+			}),
 	)
 
 	v.tabs = container.NewAppTabs(
