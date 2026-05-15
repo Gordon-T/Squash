@@ -137,7 +137,18 @@ func URIConvert(f fyne.URI) *fileURI {
 }
 
 func (file *fileURI) addFileSuffix(suffix string) *fileURI {
-	file.filePath = file.filePath[:len(file.filePath)-len(file.fileName)] + file.fileName[:len(file.fileName)-len(file.fileExtension)] + suffix + file.fileExtension
-	file.fileName = file.fileName[:len(file.fileName)-len(file.fileExtension)] + suffix + file.fileExtension
+	if file.fileExtension == "" {
+		// Excluding the suffix when a user specifies the file name exactly is intentional
+		file.fileExtension = ".mp4"
+		file.filePath = file.filePath[:len(file.filePath)-len(file.fileName)] + file.fileName[:len(file.fileName)] + file.fileExtension
+		file.fileName = file.fileName[:len(file.fileName)] + file.fileExtension
+	} else {
+		file.filePath = file.filePath[:len(file.filePath)-len(file.fileName)] + file.fileName[:len(file.fileName)-len(file.fileExtension)] + suffix + file.fileExtension
+		file.fileName = file.fileName[:len(file.fileName)-len(file.fileExtension)] + suffix + file.fileExtension
+	}
+
+	fmt.Println(file.filePath)
+	fmt.Println(file.fileName)
+	fmt.Println(file.fileExtension)
 	return file
 }

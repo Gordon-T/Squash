@@ -129,7 +129,7 @@ func (p *presenter) onDroppedFile(f fyne.URI) {
 }
 
 func (p *presenter) onOutputClicked() {
-	filename, err := d.File().Title("Output File Location").Save()
+	filename, err := d.File().Filter("Video File", "mp4", "mkv", "webm").Title("Output File Location").Save()
 	if err != nil {
 		fmt.Println(err)
 	}
