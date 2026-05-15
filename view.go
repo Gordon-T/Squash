@@ -428,7 +428,8 @@ func (v *view) makeUI(p *presenter) {
 
 	exePath, err := os.Executable()
 	if err != nil {
-		//TODO
+		// TODO: Figure out what behavior I want
+		fmt.Println(err)
 	}
 	setupLocation := filepath.Dir(exePath)
 	fmt.Println(setupLocation)
@@ -436,13 +437,9 @@ func (v *view) makeUI(p *presenter) {
 	v.setupLocationLabel = widget.NewRichTextFromMarkdown("A portable copy of HandBrakeCLI was setup in the same folder as Squash:\n\n\n" + setupLocation + "\\HandBrakeCLI.exe")
 	v.setupLocationLabel.Wrapping = fyne.TextWrapWord
 
-	var locationInfo = widget.NewLabel("\n\n")
-	locationInfo.Wrapping = fyne.TextWrapWord
-
 	v.setupCompleteDialog = dialog.NewCustom("Setup Complete", "Ok",
 		container.New(
 			&fixedWidth{width: 400},
-			locationInfo,
 			v.setupLocationLabel),
 		v.w,
 	)
