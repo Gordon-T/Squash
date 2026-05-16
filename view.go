@@ -360,6 +360,7 @@ func (v *view) makeUI(p *presenter) {
 			widget.NewButtonWithIcon("Close", theme.CancelIcon(), func() {
 				p.onCancelClicked()
 				v.doneDialog.Dismiss()
+				v.showDropScreen()
 			}),
 		), v.w)
 
