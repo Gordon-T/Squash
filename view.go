@@ -415,19 +415,18 @@ func (v *view) makeUI(p *presenter) {
 			}),
 	)
 
-	icon := widget.NewIcon(theme.DownloadIcon())
-	label := widget.NewLabel("Drag and drop your video file here")
-	label.Alignment = fyne.TextAlignCenter
-	sub := widget.NewLabel("or")
-	sub.Alignment = fyne.TextAlignCenter
+	dropLabel := widget.NewLabel("Drag and drop your video file here")
+	dropLabel.Alignment = fyne.TextAlignCenter
+	orLabel := widget.NewLabel("or")
+	orLabel.Alignment = fyne.TextAlignCenter
 
 	v.dropScreen = container.NewCenter(
 		container.NewStack(
 			container.NewVBox(
-				icon,
-				label,
+				widget.NewIcon(theme.DownloadIcon()),
+				dropLabel,
 				widget.NewSeparator(),
-				sub,
+				orLabel,
 
 				widget.NewButtonWithIcon("Click to browse...", theme.FolderOpenIcon(),
 					func() {
@@ -453,7 +452,6 @@ func (v *view) makeUI(p *presenter) {
 		fmt.Println(err)
 	}
 	setupLocation := filepath.Dir(exePath)
-	fmt.Println(setupLocation)
 	//TODO: determine os extension
 	v.setupLocationLabel = widget.NewRichTextFromMarkdown("A portable copy of HandBrakeCLI was setup in the same folder as Squash:\n\n\n" + setupLocation + "\\HandBrakeCLI.exe")
 	v.setupLocationLabel.Wrapping = fyne.TextWrapWord
