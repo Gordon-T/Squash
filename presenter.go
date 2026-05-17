@@ -252,26 +252,33 @@ func (p *presenter) checkHwCodecs() {
 }
 
 func (p *presenter) checkEnvironment() error {
-	_, err := exec.LookPath("HandBrakeCLI")
-	if err != nil {
-		// Check portable installation
-		p.m.setHandBrakePath("./HandBrakeCLI")
-		cmd := exec.Command("./HandBrakeCLI", "--version")
-		cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
-		err = cmd.Run()
+	// TODO: flatpak run --command=HandBrakeCLI fr.handbrake.ghb <options...>
+	if p.m.getOS() == "linux" {
+		p.m.setHandBrakePath("flatpak run --command=HandBrakeCLI fr.handbrake.ghb")
+		cmd := exec.Command("flatpak run --command=HandBrakeCLI fr.handbrake.ghb", "--version")
+		err := cmd.Run()
 		if err != nil {
 			fmt.Println(err)
-			p.m.detectOS()
-			if p.m.getOS() == "linux" {
-				// TODO: Show another prompt or something for directing to linux specific setup
-			}
 			p.m.setState(setup)
-			//p.v.showSetup() // ERROR: Called before makeUI
 			return errors.New("Show setup")
 		}
-	} else {
-		fmt.Println("HandBrakeCLI detected")
-		p.m.setHandBrakePath("HandBrakeCLI")
+	} else if p.m.getOS() == "windows" {
+		_, err := exec.LookPath("HandBrakeCLI")
+		if err != nil {
+			// Check portable installation
+			p.m.setHandBrakePath("./HandBrakeCLI")
+			cmd := exec.Command("./HandBrakeCLI", "--version")
+			cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
+			err = cmd.Run()
+			if err != nil {
+				fmt.Println(err)
+				p.m.setState(setup)
+				return errors.New("Show setup")
+			}
+		} else {
+			fmt.Println("HandBrakeCLI detected")
+			p.m.setHandBrakePath("HandBrakeCLI")
+		}
 	}
 
 	return nil
