@@ -170,20 +170,29 @@ func Test_onHardwareSelectClicked(t *testing.T) {
 	var have_3 string = "Nvidia NVENC H.265"
 	var want_3 int = 1
 
-	var have_4 string = "AMD VCN H.264"
+	var have_4 string = "Nvidia NVENC AV1"
 	var want_4 int = 2
 
-	var have_5 string = "AMD VCN H.265"
+	var have_5 string = "AMD H.264"
 	var want_5 int = 3
 
-	var have_6 string = "Intel QSV H.264"
+	var have_6 string = "AMD H.265"
 	var want_6 int = 4
 
-	var have_7 string = "Intel QSV H.265"
+	var have_7 string = "AMD AV1"
 	var want_7 int = 5
 
-	var have_8 string = ""
-	var want_8 int = -1
+	var have_8 string = "Intel QSV H.264"
+	var want_8 int = 6
+
+	var have_9 string = "Intel QSV H.265"
+	var want_9 int = 7
+
+	var have_10 string = "Intel QSV AV1"
+	var want_10 int = 8
+
+	var have_11 string = ""
+	var want_11 int = -1
 
 	p.onHardwareSelectClicked(have_1)
 	if p.m.hardwareCodec != want_1 {
@@ -221,8 +230,23 @@ func Test_onHardwareSelectClicked(t *testing.T) {
 	}
 
 	p.onHardwareSelectClicked(have_8)
-	if p.m.hardwareCodec != want_1 {
+	if p.m.hardwareCodec != want_8 {
 		t.Errorf("onHardwareSelectClicked(%s) != %d, actual = %d", have_8, want_8, p.m.hardwareCodec)
+	}
+
+	p.onHardwareSelectClicked(have_9)
+	if p.m.hardwareCodec != want_9 {
+		t.Errorf("onHardwareSelectClicked(%s) != %d, actual = %d", have_9, want_9, p.m.hardwareCodec)
+	}
+
+	p.onHardwareSelectClicked(have_10)
+	if p.m.hardwareCodec != want_10 {
+		t.Errorf("onHardwareSelectClicked(%s) != %d, actual = %d", have_10, want_10, p.m.hardwareCodec)
+	}
+
+	p.onHardwareSelectClicked(have_11)
+	if p.m.hardwareCodec != want_11 {
+		t.Errorf("onHardwareSelectClicked(%s) != %d, actual = %d", have_11, want_11, p.m.hardwareCodec)
 	}
 
 }

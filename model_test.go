@@ -83,29 +83,50 @@ func Test_setHardwareEncoderType(t *testing.T) {
 		t.Errorf("setHardwareEncoderType(%s) != %d", have, want)
 	}
 
-	have = "AMD VCN H.264"
+	have = "Nvidia NVENC AV1"
 	want = 2
 	m.setHardwareEncoderType(have)
 	if m.hardwareCodec != want {
 		t.Errorf("setHardwareEncoderType(%s) != %d", have, want)
 	}
 
-	have = "AMD VCN H.265"
+	have = "AMD H.264"
 	want = 3
 	m.setHardwareEncoderType(have)
 	if m.hardwareCodec != want {
 		t.Errorf("setHardwareEncoderType(%s) != %d", have, want)
 	}
 
-	have = "Intel QSV H.264"
+	have = "AMD H.265"
 	want = 4
 	m.setHardwareEncoderType(have)
 	if m.hardwareCodec != want {
 		t.Errorf("setHardwareEncoderType(%s) != %d", have, want)
 	}
 
-	have = "Intel QSV H.265"
+	have = "AMD AV1"
 	want = 5
+	m.setHardwareEncoderType(have)
+	if m.hardwareCodec != want {
+		t.Errorf("setHardwareEncoderType(%s) != %d", have, want)
+	}
+
+	have = "Intel QSV H.264"
+	want = 6
+	m.setHardwareEncoderType(have)
+	if m.hardwareCodec != want {
+		t.Errorf("setHardwareEncoderType(%s) != %d", have, want)
+	}
+
+	have = "Intel QSV H.265"
+	want = 7
+	m.setHardwareEncoderType(have)
+	if m.hardwareCodec != want {
+		t.Errorf("setHardwareEncoderType(%s) != %d", have, want)
+	}
+
+	have = "Intel QSV AV1"
+	want = 8
 	m.setHardwareEncoderType(have)
 	if m.hardwareCodec != want {
 		t.Errorf("setHardwareEncoderType(%s) != %d", have, want)
@@ -427,19 +448,28 @@ func Test_getHardwareEncoderType(t *testing.T) {
 	var want_3 string = "Nvidia NVENC H.265"
 
 	var have_4 int = 2
-	var want_4 string = "AMD VCN H.264"
+	var want_4 string = "Nvidia NVENC AV1"
 
 	var have_5 int = 3
-	var want_5 string = "AMD VCN H.265"
+	var want_5 string = "AMD H.264"
 
 	var have_6 int = 4
-	var want_6 string = "Intel QSV H.264"
+	var want_6 string = "AMD H.265"
 
 	var have_7 int = 5
-	var want_7 string = "Intel QSV H.265"
+	var want_7 string = "AMD AV1"
 
 	var have_8 int = 6
-	var want_8 string = ""
+	var want_8 string = "Intel QSV H.264"
+
+	var have_9 int = 7
+	var want_9 string = "Intel QSV H.265"
+
+	var have_10 int = 8
+	var want_10 string = "Intel QSV AV1"
+
+	var have_11 int = 9
+	var want_11 string = ""
 
 	if p.m.getHardwareEncoderType(have_1) != want_1 {
 		t.Errorf("getHardwareEncoderType(%d) != %s, actual = %s", have_1, want_1, p.m.getHardwareEncoderType(have_1))
@@ -463,6 +493,15 @@ func Test_getHardwareEncoderType(t *testing.T) {
 		t.Errorf("getHardwareEncoderType(%d) != %s, actual = %s", have_7, want_7, p.m.getHardwareEncoderType(have_7))
 	}
 	if p.m.getHardwareEncoderType(have_8) != want_8 {
+		t.Errorf("getHardwareEncoderType(%d) != %s, actual = %s", have_8, want_8, p.m.getHardwareEncoderType(have_8))
+	}
+	if p.m.getHardwareEncoderType(have_9) != want_9 {
+		t.Errorf("getHardwareEncoderType(%d) != %s, actual = %s", have_8, want_8, p.m.getHardwareEncoderType(have_8))
+	}
+	if p.m.getHardwareEncoderType(have_10) != want_10 {
+		t.Errorf("getHardwareEncoderType(%d) != %s, actual = %s", have_8, want_8, p.m.getHardwareEncoderType(have_8))
+	}
+	if p.m.getHardwareEncoderType(have_11) != want_11 {
 		t.Errorf("getHardwareEncoderType(%d) != %s, actual = %s", have_8, want_8, p.m.getHardwareEncoderType(have_8))
 	}
 
