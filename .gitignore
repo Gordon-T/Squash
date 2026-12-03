@@ -2,8 +2,6 @@
 *.exe
 *.toml
 *.bat
-*.png
-*.jpeg
 
 # Program related
 *.bak
