@@ -202,16 +202,17 @@ func Test_setCodecStack(t *testing.T) {
 
 }
 
+// Test depends on whatever HW you are running so this can be somewhat ignored
 func Test_setHardwareCodecSelect(t *testing.T) {
 	v := viewTestSetup()
 
-	var have string = "Nvidia NVENC H.265"
-	var want string = "Nvidia NVENC H.265"
+	var have string = "AMD AV1"
+	var want string = "AMD AV1"
 
 	v.setHardwareCodecSelect(have)
 
 	if v.hardwareCodecSelect.Selected != want {
-		t.Errorf("setHardwareCodecSelect(%s) != %s", have, want)
+		t.Errorf("setHardwareCodecSelect(%s) != %s, actual = %s", have, want, v.hardwareCodecSelect.Selected)
 	}
 }
 

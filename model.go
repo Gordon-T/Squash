@@ -118,10 +118,12 @@ var hardwareCodecs = map[int]string{
 	-1: "No Video Encoder Hardware Detected",
 	0:  "nvenc_h264",
 	1:  "nvenc_h265",
-	2:  "vce_h264",
-	3:  "vce_h265",
-	4:  "qsv_h264",
-	5:  "qsv_h265",
+	2:  "nvenc_av1",
+	3:  "vce_h264",
+	4:  "vce_h265",
+	5:  "vce_av1",
+	6:  "qsv_h264",
+	7:  "qsv_h265",
 }
 
 type resolutionPreset struct {
@@ -274,13 +276,13 @@ func (m *model) checkHardware() []string {
 
 	var s []string
 	if hw["nvenc"] {
-		s = append(s, "Nvidia NVENC H.264", "Nvidia NVENC H.265")
+		s = append(s, "Nvidia NVENC H.264", "Nvidia NVENC H.265", "Nvidia NVENC AV1")
 	}
 	if hw["vce"] || hw["vcn"] { // NOTE: HandBrakeCLI supports only shows "vce" codecs if its actually vcn that is supported
-		s = append(s, "AMD VCN H.264", "AMD VCN H.265")
+		s = append(s, "AMD H.264", "AMD H.265", "AMD AV1")
 	}
 	if hw["qsv"] {
-		s = append(s, "Intel QSV H.264", "Intel QSV H.265")
+		s = append(s, "Intel QSV H.264", "Intel QSV H.265", "Intel QSV AV1")
 	}
 	if len(s) == 0 {
 		s = append(s, "No Video Encoder Hardware Detected")
@@ -329,13 +331,19 @@ func (m *model) getHardwareEncoderType(i int) string {
 	case 1:
 		return "Nvidia NVENC H.265"
 	case 2:
-		return "AMD VCN H.264"
+		return "Nvidia NVENC AV1"
 	case 3:
-		return "AMD VCN H.265"
+		return "AMD H.264"
 	case 4:
-		return "Intel QSV H.264"
+		return "AMD H.265"
 	case 5:
+		return "AMD AV1"
+	case 6:
+		return "Intel QSV H.264"
+	case 7:
 		return "Intel QSV H.265"
+	case 8:
+		return "Intel QSV AV1"
 	default:
 		return ""
 	}
@@ -349,14 +357,20 @@ func (m *model) setHardwareEncoderType(s string) {
 		m.hardwareCodec = 0
 	case "Nvidia NVENC H.265":
 		m.hardwareCodec = 1
-	case "AMD VCN H.264":
+	case "Nvidia NVENC AV1":
 		m.hardwareCodec = 2
-	case "AMD VCN H.265":
+	case "AMD H.264":
 		m.hardwareCodec = 3
-	case "Intel QSV H.264":
+	case "AMD H.265":
 		m.hardwareCodec = 4
-	case "Intel QSV H.265":
+	case "AMD AV1":
 		m.hardwareCodec = 5
+	case "Intel QSV H.264":
+		m.hardwareCodec = 6
+	case "Intel QSV H.265":
+		m.hardwareCodec = 7
+	case "Intel QSV AV1":
+		m.hardwareCodec = 8
 	default:
 		m.hardwareCodec = -1
 	}
@@ -519,8 +533,8 @@ func (m *model) setupHandBrake() error {
 	switch m.systemOS { // Linux installs via flatpak
 	case "windows":
 		var downloadFile = "HandBrakeCLI-1.11.1-win-x86_64.zip"
-		var downloadLink = "https://github.com/HandBrake/HandBrake/releases/download/1.11.1/HandBrakeCLI-1.11.1-win-x86_64.zip"
-		var sha256Checksum = "83f7600fb14375d1a6cb96c37d9ee20a2832afe4ce1d5453a490e08ff5859863"
+		var downloadLink = "https://github.com/HandBrake/HandBrake/releases/download/1.11.2/HandBrakeCLI-1.11.2-win-x86_64.zip"
+		const sha256Checksum = "80bfe8d5f5d11cc3ef76b834add3ed4e82dee6523ffeb435c283f88b1a21f09d"
 
 		// Check if archive is already downloaded
 		exist, err := os.Stat(downloadFile)
@@ -670,10 +684,14 @@ func (m *model) compress(ctx context.Context, c chan error) error {
 		hbArgs["encoder-preset"] = "slowest"
 	case "nvenc_h265":
 		hbArgs["encoder-preset"] = "slowest"
+	case "nvenc_av1":
+		hbArgs["encoder-preset"] = "quality"
 	case "vce_h264":
 		hbArgs["encoder-preset"] = "quality"
 	case "vce_h265":
 		hbArgs["encoder-preset"] = "quality"
+	case "vce_av1":
+		hbArgs["encoder-preset"] = "high quality"
 	case "qsv_h264":
 		hbArgs["encoder-preset"] = "quality"
 	case "qsv_h265":

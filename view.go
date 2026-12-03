@@ -46,8 +46,7 @@ type view struct {
 	runButton           *widget.Button
 	progressBar         *widget.ProgressBar
 	tabs                *container.AppTabs
-	home                *fyne.Container
-	settings            *fyne.Container
+	videoSettings       *fyne.Container
 	setup               *fyne.Container
 	dropScreen          *fyne.Container
 	a                   fyne.App
@@ -234,7 +233,7 @@ func (v *view) showSetup() {
 
 func (v *view) showDropScreen() {
 	fyne.Do(func() {
-		v.w.SetContent(v.dropScreen)
+		v.w.SetContent(v.tabs)
 	})
 }
 
@@ -374,24 +373,6 @@ func (v *view) makeUI(p *presenter) {
 	var fpsLabel = widget.NewRichTextFromMarkdown("**Framerate:**")
 	var resLabel = widget.NewRichTextFromMarkdown("**Resolution:**")
 
-	dropReminder := canvas.NewText("Drag and drop is supported here too", theme.Color(theme.ColorNameForeground))
-	dropReminder.TextSize = 10
-	dropReminder.Alignment = fyne.TextAlignCenter
-	v.home = container.New(layout.NewVBoxLayout(),
-		container.NewVBox(container.NewHBox(v.inputButton, v.inputLabel), container.NewHBox(v.outputButton, v.outputLabel)),
-		dropReminder,
-		widget.NewSeparator(),
-		container.NewCenter(widget.NewRichTextFromMarkdown("**Video Encoder Type**")),
-		v.encoderTypeRadio,
-		container.NewCenter(widget.NewRichTextFromMarkdown("**Video Codec**")),
-		v.codecStack,
-		widget.NewSeparator(),
-		container.NewHBox(fpsLabel, v.fpsSelection, resLabel, v.resolutionSelection),
-		container.NewCenter(widget.NewRichTextFromMarkdown("**Target File Size (MB)**")),
-		v.filesizeEntry,
-		v.runButton,
-	)
-
 	v.logCheck = widget.NewCheck("Write To Debug Log", func(b bool) {
 		p.onLogCheckToggle(b)
 	})
@@ -401,21 +382,40 @@ func (v *view) makeUI(p *presenter) {
 	})
 	v.notifcationCheck.SetChecked(true)
 
-	v.settings = container.NewVBox(
-		widget.NewRichTextFromMarkdown("**Settings**"),
-		v.logCheck,
+	saveButton := widget.NewButton("Save Settings",
+		func() {
+			p.onSaveClicked()
+		})
+
+	loadButton := widget.NewButton("Load Settings",
+		func() {
+			p.onLoadClicked()
+		})
+
+	dropReminder := canvas.NewText("Drag and drop is supported here too", theme.Color(theme.ColorNameForeground))
+	dropReminder.TextSize = 10
+	dropReminder.Alignment = fyne.TextAlignCenter
+	v.videoSettings = container.New(layout.NewVBoxLayout(),
+		//container.NewVBox(container.NewHBox(v.inputButton, v.inputLabel), container.NewHBox(v.outputButton, v.outputLabel)),
+		//dropReminder,
+		//widget.NewSeparator(),
+		container.NewCenter(widget.NewRichTextFromMarkdown("**Video Encoder**")),
+		v.encoderTypeRadio,
+		container.NewCenter(widget.NewRichTextFromMarkdown("**Video Codec**")),
+		v.codecStack,
+		widget.NewSeparator(),
+		container.NewHBox(fpsLabel, v.fpsSelection, resLabel, v.resolutionSelection),
+		container.NewCenter(widget.NewRichTextFromMarkdown("**Target File Size (MB)**")),
+		v.filesizeEntry,
+		//v.runButton,
+		widget.NewSeparator(),
 		v.notifcationCheck,
-		widget.NewButton("Save",
-			func() {
-				p.onSaveClicked()
-			}),
-		widget.NewButton("Load",
-			func() {
-				p.onLoadClicked()
-			}),
+		v.logCheck,
+		saveButton,
+		loadButton,
 	)
 
-	dropLabel := widget.NewLabel("Drag and drop your video file here")
+	dropLabel := widget.NewLabel("Drag and drop your video file here to compress")
 	dropLabel.Alignment = fyne.TextAlignCenter
 	orLabel := widget.NewLabel("or")
 	orLabel.Alignment = fyne.TextAlignCenter
@@ -431,7 +431,9 @@ func (v *view) makeUI(p *presenter) {
 				widget.NewButtonWithIcon("Click to browse...", theme.FolderOpenIcon(),
 					func() {
 						p.onInputClicked()
-						v.w.SetContent(v.tabs)
+						v.progressDialog.Show()
+						v.progressDialog.Resize(fyne.NewSize(300, 125))
+						p.onRunClicked(v.filesizeEntry.Text)
 					},
 				),
 			)),
@@ -468,7 +470,7 @@ func (v *view) makeUI(p *presenter) {
 	v.setup = container.NewVBox(
 		container.NewCenter(widget.NewRichTextFromMarkdown("**Setup**")),
 		setupText,
-		widget.NewButtonWithIcon("Yes, try to auto setup", theme.DownloadIcon(),
+		widget.NewButtonWithIcon("Try auto setup", theme.DownloadIcon(),
 			func() {
 				v.spinnerActivity.Start()
 				v.setupDialog.Show()
@@ -481,8 +483,8 @@ func (v *view) makeUI(p *presenter) {
 	)
 
 	v.tabs = container.NewAppTabs(
-		container.NewTabItemWithIcon("", theme.HomeIcon(), v.home),
-		container.NewTabItemWithIcon("", theme.SettingsIcon(), v.settings),
+		container.NewTabItemWithIcon("", theme.HomeIcon(), v.dropScreen),
+		container.NewTabItemWithIcon("", theme.SettingsIcon(), v.videoSettings),
 	)
 	v.tabs.SetTabLocation(container.TabLocationTop)
 
@@ -490,6 +492,11 @@ func (v *view) makeUI(p *presenter) {
 
 		p.onDroppedFile(uris[0])
 
-		v.w.SetContent(v.tabs)
+		// Compress on drop
+		v.progressDialog.Show()
+		v.progressDialog.Resize(fyne.NewSize(300, 125))
+		p.onRunClicked(v.filesizeEntry.Text)
+
+		//v.w.SetContent(v.tabs)
 	})
 }

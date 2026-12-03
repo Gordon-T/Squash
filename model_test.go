@@ -506,3 +506,13 @@ func Test_getHardwareEncoderType(t *testing.T) {
 	}
 
 }
+
+func Test_saveModel(t *testing.T) {
+	p := presenterTestSetup()
+
+	have := p.m.saveModel()
+
+	if have != nil {
+		t.Errorf("saveModel failed: %s", have)
+	}
+}
